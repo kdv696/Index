@@ -7846,8 +7846,8 @@ Object.assign(I18N_EN, {
   'Плановый срок': 'Planned due date', 'Фактически': 'Actually', 'не закрыта': 'not closed', 'в срок': 'on time', 'Начало': 'Start',
   'Попросить перенос': 'Request a new date', 'Попросить перенос срока': 'Request a new due date', 'Отправить на утверждение': 'Send for approval', 'Нужно ваше решение: перенос срока': 'Your decision needed: new due date', 'Запрошен перенос срока': 'New due date requested',
   'Утвердить новый срок': 'Approve new date', 'Отклонить': 'Decline', 'Отозвать': 'Withdraw', 'Комментарий (необязательно)': 'Comment (optional)', 'Напишите, почему отклоняете': 'Say why you decline', 'Перенос срока': 'Due date change',
-  'Документы': 'Documents', '＋ Файл': '＋ File', '＋ Ссылка': '＋ Link', 'Прикрепить': 'Attach', 'Документов нет. Можно прикрепить файл до 10 МБ или ссылку.': 'No documents. You can attach a file up to 10 MB or a link.', 'ссылка': 'link', 'Название (необязательно)': 'Name (optional)',
-  'https://… ссылка на SharePoint, OneDrive или сайт': 'https://… link to SharePoint, OneDrive or a website', 'Ссылка должна начинаться с https://': 'The link must start with https://', 'Файл больше 10 МБ — прикрепите ссылку на него.': 'The file is over 10 MB — attach a link instead.', 'Не удалось загрузить файл': 'Could not upload the file', 'Не удалось открыть документ': 'Could not open the document',
+  'Документы': 'Documents', '＋ Файл': '＋ File', '＋ Ссылка': '＋ Link', 'Прикрепить': 'Attach', 'Документов нет. Можно прикрепить файл до 25 МБ или ссылку.': 'No documents. You can attach a file up to 25 MB or a link.', 'ссылка': 'link', 'Название (необязательно)': 'Name (optional)',
+  'https://… ссылка на SharePoint, OneDrive или сайт': 'https://… link to SharePoint, OneDrive or a website', 'Ссылка должна начинаться с https://': 'The link must start with https://', 'Файл больше 25 МБ — прикрепите ссылку на него.': 'The file is over 25 MB — attach a link instead.', 'Не удалось загрузить файл': 'Could not upload the file', 'Не удалось открыть документ': 'Could not open the document',
   'Уведомления на почту': 'Email notifications', 'Включены': 'On', 'Выключены': 'Off', 'Письма не отправляются.': 'No emails are sent.', 'Почта указана': 'Email filled in', 'Без почты': 'No email', 'Осталось писем на сегодня': 'Emails left today', 'Выключить': 'Turn off', 'Включить уведомления': 'Turn on notifications', 'Отправить мне тестовое письмо': 'Send me a test email', 'Письмо отправлено — проверьте Outlook.': 'Email sent — check Outlook.',
   'Сразу — новая задача, запрос на перенос и решение по нему. Каждое утро в 8:00 — сводка за день.': 'Right away: new task, due-date request and its decision. Every morning at 8:00: a daily summary.',
   'Письма приходят в Outlook на адреса из листа «Телефоны» (колонка «Почта») и отправляются с Google-аккаунта таблицы — не больше 100 в день. Если письма попадают в «Нежелательную почту», добавьте отправителя в доверенные.': 'Emails go to Outlook addresses from the “Телефоны” (Phones) sheet, “Почта” (Email) column, and are sent from the sheet’s Google account — up to 100 a day. If they land in Junk, mark the sender as safe.',
@@ -8551,8 +8551,8 @@ submitTaskMove = async function(id){
   };
 })();
 
-/* ---------- вложения: файл до 10 МБ или ссылка */
-const ATT_MAX = 10 * 1024 * 1024;
+/* ---------- вложения: файл до 25 МБ или ссылка */
+const ATT_MAX = 25 * 1024 * 1024;
 function ttAttOf(id){ return ATTS.filter(function(a){ return a.task === id; }); }
 function ttAttSize(n){ return !n ? '' : (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' КБ' : (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' МБ'); }
 function ttAttIcon(a){
@@ -8570,12 +8570,12 @@ function ttAttBlock(t){
       <div class="mk-row" style="gap:8px;margin-top:8px"><span class="tf-err" id="ttAttErr" style="margin:0"></span><span class="mk-sp"></span><button class="mk-btn sm ghost" onclick="TT.attForm=0;ttRerender()">Отмена</button><button class="mk-btn sm" onclick="ttAttLink(${t.id},this)">Прикрепить</button></div></div>` : '';
   return `<div class="sec-t">Документы · ${list.length}<span class="mk-sp"></span>${canAdd ? `<label class="mk-btn sm ghost att-up">＋ Файл<input type="file" onchange="ttAttFile(${t.id},this)" hidden></label><button class="mk-btn sm ghost" onclick="TT.attForm=${t.id};ttRerender();setTimeout(function(){var i=document.getElementById('ttAttUrl');if(i)i.focus();},30)">＋ Ссылка</button>` : ''}</div>
     <div id="ttAttSt" class="att-st"></div>
-    ${rows ? `<div class="att-l">${rows}</div>` : (form ? '' : '<div class="mk-sub">Документов нет. Можно прикрепить файл до 10 МБ или ссылку.</div>')}${form}`;
+    ${rows ? `<div class="att-l">${rows}</div>` : (form ? '' : '<div class="mk-sub">Документов нет. Можно прикрепить файл до 25 МБ или ссылку.</div>')}${form}`;
 }
 function ttAttFile(id, input){
   const f = input.files && input.files[0]; if (!f) return;
   const st = document.getElementById('ttAttSt');
-  if (f.size > ATT_MAX){ if (st) st.textContent = 'Файл больше 10 МБ — прикрепите ссылку на него.'; input.value = ''; return; }
+  if (f.size > ATT_MAX){ if (st) st.textContent = 'Файл больше 25 МБ — прикрепите ссылку на него.'; input.value = ''; return; }
   if (st) st.textContent = 'Загружаем «' + f.name + '»…';
   const rd = new FileReader();
   rd.onload = async function(){
