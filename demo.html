@@ -2378,7 +2378,37 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
   function prep(D){ (function(){ var now=new Date(), z=function(n){ return ('0'+n).slice(-2); }, rd=function(d){ return z(d.getDate())+'.'+z(d.getMonth()+1)+'.'+d.getFullYear(); }, back=function(n){ var d=new Date(now); d.setDate(d.getDate()-n); d.setHours(11,20,0,0); return d; };
     var mon=new Date(now); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
     (function walk(o){ if(!o||typeof o!=='object') return; Object.keys(o).forEach(function(k){ var v=o[k]; if(typeof v==='string'){ var m;
-      if((m=/^@d-(\d+)$/.exec(v))) o[k]=rd(back(+m[1])); else if((m=/^@iso-(\d+)$/.exec(v))) o[k]=back(+m[1]).toISOString(); else if(v==='@mon') o[k]=rd(mon); } else walk(v); }); })(D); })(); D.weekNotes=D.weekNotes||[]; return D; }
+      if((m=/^@d-(\d+)$/.exec(v))) o[k]=rd(back(+m[1])); else if((m=/^@iso-(\d+)$/.exec(v))) o[k]=back(+m[1]).toISOString(); else if(v==='@mon') o[k]=rd(mon); } else walk(v); }); })(D); })(); D.weekNotes=D.weekNotes||[]; demoContacts(D); return D; }
+  /* Кнопки WhatsApp и письма в демо есть, но номера и адреса — заглушки: нажатие показывает, что откроется в рабочей версии */
+  function demoContacts(D){
+    D.phones=D.phones||{}; D.emails=D.emails||{}; var nm={};
+    var add=function(v){ String(v||'').split(/[,;\n]/).forEach(function(x){ x=x.trim(); if(x.length>2 && !/CEO|Через портал/i.test(x)) nm[x]=1; }); };
+    (D.people||[]).forEach(add); (D.team||[]).forEach(function(t){ add(t.name); }); (D.userNames||[]).forEach(add);
+    (D.projects||[]).forEach(function(p){ add(p.owner); (p.subtasks||[]).forEach(function(s){ add(s.owner); }); });
+    (D.assignments||[]).forEach(function(t){ add(t.to); (t.co||[]).forEach(add); });
+    Object.keys(nm).forEach(function(n){ if(!D.phones[n]) D.phones[n]='+7 700 000 00 00'; if(!D.emails[n]) D.emails[n]='hidden@demo.kazminerals.com'; });
+  }
+  function demoTip(href){
+    var en=window.LANG==='en', wa=/^https:\/\/wa\.me\//i.test(href), u, msg='', subj='';
+    try{ if(wa){ u=new URL(href); msg=u.searchParams.get('text')||''; } else { var q=href.split('?')[1]||''; q.split('&').forEach(function(kv){ var i=kv.indexOf('='), k=kv.slice(0,i), v=decodeURIComponent((kv.slice(i+1)||'').replace(/\+/g,'%20')); if(k==='subject') subj=v; if(k==='body') msg=v; }); } }catch(e){}
+    var esc=function(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+    var old=document.getElementById('demoTip'); if(old) old.remove();
+    var w=document.createElement('div'); w.id='demoTip';
+    w.innerHTML='<div style="position:fixed;inset:0;background:rgba(10,20,30,.5);z-index:100001" onclick="this.parentNode.remove()"></div>'+
+      '<div role="dialog" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:86vh;overflow:auto;background:#fff;color:#1B2A3A;border-radius:14px;padding:20px 22px;z-index:100002;box-shadow:0 20px 60px rgba(0,0,0,.35);font-family:inherit">'+
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:'+(wa?'#25D366':'#0F6CBD')+'">'+(wa?'💬':'✉')+'</span><b style="font-size:16.5px">'+(wa?'WhatsApp':(en?'Email in Outlook':'Письмо в Outlook'))+'</b></div>'+
+      '<div style="font-size:14px;line-height:1.5;color:#3A4A5C">'+(wa?(en?'In the working version WhatsApp opens with this message already typed — you only press “Send”.':'В рабочей версии откроется WhatsApp с уже набранным сообщением — останется нажать «Отправить».'):(en?'In the working version Outlook opens a new email with the subject and text filled in — you only press “Send”.':'В рабочей версии откроется Outlook с новым письмом: тема и текст уже заполнены — останется нажать «Отправить».'))+' '+(en?'Phone numbers and addresses are hidden in the demo.':'В демо номера и адреса скрыты.')+'</div>'+
+      (subj?'<div style="margin-top:12px;font-size:12px;color:#7A8796">'+(en?'Subject':'Тема')+'</div><div style="font-size:14px;font-weight:700">'+esc(subj)+'</div>':'')+
+      (msg?'<div style="margin-top:12px;font-size:12px;color:#7A8796">'+(en?'Message':'Текст')+'</div><div style="margin-top:4px;padding:10px 12px;border-radius:10px;background:'+(wa?'#E7FCE3':'#F3F6F9')+';font-size:13.5px;line-height:1.45;white-space:pre-wrap">'+esc(msg)+'</div>':'')+
+      '<div style="text-align:right;margin-top:16px"><button style="border:0;background:#0E3A5C;color:#fff;font:inherit;font-weight:700;padding:9px 18px;border-radius:9px;cursor:pointer" onclick="document.getElementById(\'demoTip\').remove()">'+(en?'Got it':'Понятно')+'</button></div></div>';
+    document.body.appendChild(w);
+  }
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('a[href]'); if(!a) return;
+    var h=a.getAttribute('href')||''; if(!/^(https:\/\/wa\.me\/|mailto:)/i.test(h)) return;
+    e.preventDefault(); e.stopPropagation(); try{ if(typeof closeMailSheet==='function') closeMailSheet(); }catch(x){}
+    demoTip(h);
+  },true);
   var PROT=!DEMO; if(DEMO) prep(DEMO);
   (function(){ var P=Storage.prototype, g=P.getItem, st=P.setItem, r=P.removeItem;
     P.getItem=function(k){ if(PROT&&/^kmm_cache/.test(k)) return null; return g.call(this,'demo__'+k); }; P.setItem=function(k,v){ if(PROT&&/^kmm_cache/.test(k)) return; return st.call(this,'demo__'+k,v); }; P.removeItem=function(k){ return r.call(this,'demo__'+k); }; })();
