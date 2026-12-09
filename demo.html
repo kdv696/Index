@@ -2303,7 +2303,7 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .tt .att-st{font-size:12.5px; color:var(--ink-2); min-height:0}
 .tt .att-st:not(:empty){margin:6px 0}
 .tt .att-f{display:grid; gap:8px; margin-top:8px}
-.pj-tasks{background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius, 14px); padding:14px 18px; margin:16px 0}
+.pj-tasks{grid-column:1 / -1; width:auto; max-width:none; box-sizing:border-box; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius, 14px); padding:14px 18px; margin:16px 0}
 .pj-tasks-h{display:flex; align-items:baseline; gap:10px; margin-bottom:6px}
 .pj-tasks-h b{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--heading)}
 .pj-tasks-h span{font-size:12.5px; color:var(--ink-faint)}
@@ -2318,6 +2318,10 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .ml-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .ml-seg button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .ml-seg button.on{background:var(--heading);border-color:var(--heading);color:#fff;font-weight:700}
+
+.ml-demo{background:var(--panel);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--ink-2);margin-top:10px}
+.ml-prev-h{font-size:13.5px;line-height:1.6;color:var(--ink);padding:4px 2px 10px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.ml-frame{border:1px solid var(--border);border-radius:10px;background:#F4F6F9;padding:16px;max-height:60vh;overflow:auto;color-scheme:light}
 
 </style>
 </head>
@@ -2371,7 +2375,7 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
         var ag=(DEMO.attachments||[]).filter(function(x){ return x.id===+q.id; })[0]; if(!ag) return {ok:false,error:'Документ не найден'}; if(ag.kind==='link') return {ok:true,url:ag.url,name:ag.name};
         var dd=(DEMO._attData||{})[ag.id]; if(!dd) return {ok:false,error:'В демо этот файл не хранится — загрузите свой, чтобы проверить'}; return {ok:true,name:ag.name,mime:dd.mime,data:dd.data};
       case 'attDel': DEMO.attachments=(DEMO.attachments||[]).filter(function(x){ return x.id!==+q.id; }); return {ok:true};
-      case 'userMailInfo': case 'userMailSet': DEMO._mail=DEMO._mail||{mode:'off'}; if(q.mode) DEMO._mail.mode=q.mode; return {ok:true,on:DEMO._mail.mode!=='off',mode:DEMO._mail.mode,testTo:DEMO._mail.mode==='test'?'you@company.kz':'',digest:DEMO._mail.mode!=='off',quota:100,users:5,withMail:[],without:[],url:''};
+      case 'userMailInfo': case 'userMailSet': DEMO._mail=DEMO._mail||{mode:'off'}; if(q.mode) DEMO._mail.mode=q.mode; var ppl=(DEMO.people||[]).slice(); return {ok:true,on:DEMO._mail.mode!=='off',mode:DEMO._mail.mode,testTo:DEMO._mail.mode==='test'?'вы@kazminerals.com':'',digest:DEMO._mail.mode!=='off',quota:100,users:ppl.length,withMail:ppl,without:[],url:''};
       case 'userMailTest': return {ok:true};
       case 'userMailDigest': return {ok:true,sent:2};
       case 'assignMark': t=find(q.id); t.kind=q.kind; return {ok:true,task:cp(t)};
@@ -7975,6 +7979,11 @@ Object.assign(I18N_EN, {
   'моя команда': 'my team',
   'Только мне (тест)': 'Only me (test)', 'Всем': 'Everyone', 'Прислать мне пример утренней сводки': 'Send me a sample morning summary', 'Включить уведомления для всех? Письма начнут приходить всем, у кого указана почта.': 'Turn on notifications for everyone? Everyone with an email will start receiving them.',
   'Сегодня сводки пустые: ни у кого нет просрочек, близких сроков и новых событий.': 'Today’s summaries are empty: no overdue items, close deadlines or new events.',
+  'В демо письма не отправляются — кнопки ниже показывают, как они выглядят в Outlook.': 'The demo sends no emails — the buttons below show how they look in Outlook.', 'Пример: новая задача': 'Sample: new task', 'Пример: запрос на перенос': 'Sample: due-date request', 'Пример: утренняя сводка': 'Sample: morning summary',
+  'Так выглядит письмо в Outlook': 'This is how the email looks in Outlook', 'Тема': 'Subject', 'От': 'From', 'Вам поставлена задача': 'You have a new task', 'Вы — главный ответственный.': 'You are the main assignee.', 'Открыть задачу': 'Open task', 'Запрос на перенос срока': 'Due-date change request',
+  'Нужно ваше решение по переносу срока': 'Your decision is needed on a new due date', 'просит перенести срок': 'asks to move the due date', 'Причина': 'Reason', 'Утвердить или отклонить': 'Approve or decline', 'Ждут вашего решения по переносу': 'Due-date requests awaiting your decision', 'Просрочено': 'Overdue',
+  'Сегодня и в ближайшие 3 дня': 'Today and the next 3 days', 'срок': 'due', 'Новые комментарии к вашим задачам': 'New comments on your tasks', 'Сводка на': 'Summary for', 'задачи и решения': 'tasks and decisions', 'Доброе утро! Что важно сегодня': 'Good morning! What matters today', 'Открыть портал': 'Open the portal',
+  'Письмо отправлено автоматически. Ответить можно в портале, в обсуждении задачи.': 'This email was sent automatically. You can reply in the portal, in the task discussion.', 'Новая задача': 'New task', 'Таск-трекер': 'Task tracker',
   'Удалить отчёт': 'Delete report', 'Да, удалить': 'Yes, delete', 'Нет': 'No', 'Не удалено': 'Not deleted',
   'Отчёт исчезнет у всех, а все сданные по нему отчёты удалятся из таблицы. Отменить это нельзя.': 'The report will disappear for everyone, and all reports submitted under it will be deleted from the sheet. This cannot be undone.',
   'Удалить может тот, кто поставил отчёт': 'Only the person who set the report can delete it', 'Отчёт не найден, обновите портал': 'Report not found, refresh the portal',
@@ -8947,7 +8956,8 @@ function mlInner(){
       <div class="ml-row"><span>Почта указана</span><b>${i.withMail.length} из ${i.users}</b></div>
       ${i.without.length ? `<div class="ml-row"><span>Без почты</span><b class="ml-w">${i.without.map(escapeHtml).join(', ')}</b></div>` : ''}
       ${i.quota !== null ? `<div class="ml-row"><span>Осталось писем на сегодня</span><b>${i.quota}</b></div>` : ''}
-      <div class="ml-acts"><button class="gs-close" onclick="mlTest(this)">Отправить мне тестовое письмо</button><button class="gs-close" onclick="mlDigest(this)">Прислать мне пример утренней сводки</button></div>
+      ${mlDemo() ? '<div class="ml-demo">В демо письма не отправляются — кнопки ниже показывают, как они выглядят в Outlook.</div>' : ''}
+      <div class="ml-acts">${mlDemo() ? '<button class="gs-close" onclick="mlPreview(\'task\')">Пример: новая задача</button><button class="gs-close" onclick="mlPreview(\'move\')">Пример: запрос на перенос</button><button class="gs-close" onclick="mlPreview(\'digest\')">Пример: утренняя сводка</button>' : '<button class="gs-close" onclick="mlTest(this)">Отправить мне тестовое письмо</button><button class="gs-close" onclick="mlDigest(this)">Прислать мне пример утренней сводки</button>'}</div>
       ${ML_STATE.msg ? `<p class="t-body" style="margin:8px 0 0">${escapeHtml(ML_STATE.msg)}</p>` : ''}`));
   return `<div class="ua-top"><div class="settings-group-title t-label" style="margin:0">Уведомления на почту</div></div>
     <div class="settings-card ua-card ml-card">${body}</div>
@@ -8988,11 +8998,44 @@ async function mlTest(btn){
   const o = usersGroupHtml;
   usersGroupHtml = function(){
     const h = o.apply(this, arguments);
-    if (!h || !isAdminUser()) return h;
+    if (!(isAdminUser() || mlDemo()) || (!h && !mlDemo())) return h;
     if (!ML_STATE.loading && !ML_STATE.loaded) setTimeout(mlLoad, 0);
-    return h + `<div class="settings-group" id="mlGroup">${mlInner()}</div>`;
+    return (h || '') + `<div class="settings-group" id="mlGroup">${mlInner()}</div>`;
   };
 })();
+
+/* Демо: блок почты виден гостю, письма не отправляются — показываем их вид. */
+function mlDemo(){ return !!(typeof window !== 'undefined' && window.__DEMO); }
+function mlMailHtml(title, lines, button){
+  const esc = function(x){ return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  return '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:620px;margin:0 auto;color:#1B2A3A">' +
+    '<div style="background:#0E3A5C;color:#fff;padding:16px 20px;border-radius:10px 10px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase">' + esc(trI('Статус проектов КММ')) + '</div>' +
+    '<div style="border:1px solid #DDE3EA;border-top:0;border-radius:0 0 10px 10px;padding:20px;background:#fff">' +
+    '<div style="font-size:19px;font-weight:700;margin-bottom:12px">' + esc(title) + '</div>' +
+    lines.map(function(l){ return '<div style="font-size:14.5px;line-height:1.5;margin:6px 0">' + (l.html ? l.html : esc(l)) + '</div>'; }).join('') +
+    '<span style="display:inline-block;margin-top:16px;background:#C8743A;color:#fff;font-weight:700;padding:11px 18px;border-radius:8px">' + esc(button) + '</span>' +
+    '<div style="font-size:12px;color:#7A8796;margin-top:18px">' + esc(trI('Письмо отправлено автоматически. Ответить можно в портале, в обсуждении задачи.')) + '</div></div></div>';
+}
+function mlPreview(kind){
+  const me = ttMe(), open = ASSIGNMENTS.filter(taskOpen), any = open[0] || ASSIGNMENTS[0] || { text: '—', from: me, to: me, due: '' };
+  const q = (typeof MOVE_REQS !== 'undefined' && MOVE_REQS[0]) || { by: any.to, from: any.due, to: any.due, reason: '—' };
+  const qt = (typeof ttById === 'function' && ttById(q.task)) || any;
+  const tx = function(x){ return trI(x); };
+  let subj = '', html = '';
+  if (kind === 'task'){ subj = tx('Новая задача') + ': ' + cut(any.text, 70); html = mlMailHtml(tx('Вам поставлена задача'), [any.text, tx('От') + ': ' + any.from, tx('Срок') + ': ' + (any.due || '—'), tx('Вы — главный ответственный.')], tx('Открыть задачу')); }
+  else if (kind === 'move'){ subj = tx('Запрос на перенос срока') + ': ' + cut(qt.text, 60); html = mlMailHtml(tx('Нужно ваше решение по переносу срока'), [qt.text, q.by + ' ' + tx('просит перенести срок') + ': ' + q.from + ' → ' + q.to, tx('Причина') + ': ' + tx(q.reason)], tx('Утвердить или отклонить')); }
+  else {
+    const late = open.filter(function(t){ return (ttLate(t) || 0) > 0; }), soon = open.filter(function(t){ const l = ttLate(t); return l !== null && l <= 0 && l >= -3; });
+    const L = [];
+    if (typeof MOVE_REQS !== 'undefined' && MOVE_REQS.some(function(x){ return x.status === 'Ожидает'; })) { L.push({ html: '<b>' + tx('Ждут вашего решения по переносу') + ': 1</b>' }); L.push('• ' + cut(qt.text, 90) + ' — ' + q.by + ': ' + q.from + ' → ' + q.to); }
+    if (late.length) { L.push({ html: '<b style="color:#B3261E">' + tx('Просрочено') + ': ' + late.length + '</b>' }); late.slice(0, 5).forEach(function(t){ L.push('• ' + cut(t.text, 100) + ' — ' + tx('срок') + ' ' + t.due); }); }
+    L.push({ html: '<b>' + tx('Сегодня и в ближайшие 3 дня') + ': ' + Math.max(1, soon.length) + '</b>' }); (soon.length ? soon : open.slice(0, 2)).slice(0, 5).forEach(function(t){ L.push('• ' + cut(t.text, 100) + (t.due ? ' — ' + tx('срок') + ' ' + t.due : '')); });
+    const c = (COMMENTS || []).filter(function(x){ return /^T\d+$/.test(String(x.target)); }).slice(-1)[0];
+    if (c){ L.push({ html: '<b>' + tx('Новые комментарии к вашим задачам') + ': 1</b>' }); L.push('• ' + c.author + ': ' + cut(c.text, 100)); }
+    subj = tx('Сводка на') + ' ' + ruDateStr(TODAY) + ': ' + tx('задачи и решения'); html = mlMailHtml(tx('Доброе утро! Что важно сегодня'), L, tx('Открыть портал'));
+  }
+  showSheet(tx('Так выглядит письмо в Outlook'), tx('Тема') + ': ' + subj, '<div class="ml-prev"><div class="ml-prev-h"><b>' + escapeHtml(tx('От')) + ':</b> ' + escapeHtml(tx('Статус проектов КММ')) + '<br><b>' + escapeHtml(tx('Тема')) + ':</b> ' + escapeHtml(subj) + '</div><div class="ml-frame">' + html + '</div></div>');
+}
 
 /* ---------- Недельная выгрузка по человеку («Задачи → Отчёты») ----------
    Собирается сама из того, что уже есть в портале: закрытые и новые задачи, ход работы,
