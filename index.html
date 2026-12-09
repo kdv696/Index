@@ -2246,7 +2246,7 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
   .tt-home .li .t + .mk-chip{ margin-left:26px; }
 }
 /* ===== Гостевой доступ к демо ===== */
-.gs-row{grid-template-columns:1.6fr .8fr 1.3fr .8fr 90px}
+.gs-row{grid-template-columns:1.4fr .7fr 1.2fr .7fr 190px}
 .gs-login{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
 .gs-last{font-size:13.5px;color:var(--ink-muted)}
 .gs-on{background:var(--green-tint,#E3F3EA);color:var(--green)}
@@ -2268,9 +2268,12 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .gs-res span{width:110px;flex:none;font-size:13px;color:var(--ink-faint)}
 .gs-res b{min-width:0;word-break:break-all;color:var(--ink)}
 .gs-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.04em}
-@media (max-width:760px){ .gs-row{grid-template-columns:1fr auto} .gs-row .ua-c:nth-child(2),.gs-row .gs-last{grid-column:1/3;font-size:13px} .gs-row .ua-c:nth-child(4){grid-column:2;grid-row:1} .gs-row .ua-act{grid-column:1/3;text-align:left} }
+@media (max-width:760px){ .gs-row{grid-template-columns:1fr auto} .gs-row .ua-c:nth-child(2),.gs-row .gs-last{grid-column:1/3;font-size:13px} .gs-row .ua-c:nth-child(4){grid-column:2;grid-row:1} .gs-row .ua-act{grid-column:1/3;text-align:left;justify-content:flex-start} }
 .gs-close{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .gs-close:hover{border-color:var(--red);color:var(--red)}
+.gs-acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
+.gs-del{color:var(--red);border-color:transparent;background:transparent}
+.gs-del:hover{background:var(--red-tint)}
 @media (max-width:760px){ .gs-row .ua-act{grid-row:auto} }
 /* Эффективность: проекты и задачи отдельными блоками */
 .ef-blk{border-top:1px solid var(--border);padding-top:10px;margin-top:10px}
@@ -3710,7 +3713,7 @@ function renderHome(){
   const feedHtml = feed.map(item=>{
     const m = statusMeta(item.sub.status);
     const st = item.project.title;
-    const shortTitle = st.length>32 ? st.slice(0,32)+'…' : st;
+    const shortTitle = cut(st, 33);
     return `
     <div class="feed-item" onclick="openProject(${item.project.id})">
       <div class="feed-rail"><div class="feed-node ${m.cls}"></div></div>
@@ -5664,7 +5667,7 @@ function taskCard(t, chairView, hideWho){
 }
 function openTaskMove(id){
   const t = ASSIGNMENTS.find(function(x){ return x.id === id; }); if (!t || !tkCanMove(t)) return;
-  showSheet('Перенести срок', t.text.length > 90 ? t.text.slice(0, 87) + '…' : t.text,
+  showSheet('Перенести срок', cut(t.text, 88),
     `<div class="tf">
       <div class="tk-mv-now"><span>План <b>${escapeHtml(t.plan || t.due)}</b></span><span>Сейчас <b>${escapeHtml(t.due)}</b></span>${(t.moves || []).length ? `<span>Переносов <b>${t.moves.length}</b></span>` : ''}</div>
       <label for="tmDue">Новый срок</label><input type="date" id="tmDue" value="${fEsc(isoOfRu(t.due))}">
@@ -5933,7 +5936,7 @@ function openTaskNotify(t){
   if (phone) rows.push(`<a class="ms-item" href="https://wa.me/${phone}?text=${encodeURIComponent(trI(msg))}" target="_blank" rel="noopener" onclick="closeMailSheet()"><span class="ms-dot" style="background:var(--green)"></span><span class="ms-body"><span class="ms-name">Сообщить в WhatsApp</span><span class="ms-meta">${escapeHtml(t.to)}</span></span>${arrow}</a>`);
   if (mail) rows.push(`<a class="ms-item" href="mailto:${mail}?subject=${encodeURIComponent(trI('Поручение'))}&body=${encodeURIComponent(trI(msg))}" onclick="closeMailSheet()"><span class="ms-dot" style="background:var(--accent)"></span><span class="ms-body"><span class="ms-name">Сообщить письмом</span><span class="ms-meta">${escapeHtml(mail)}</span></span>${arrow}</a>`);
   rows.push(`<button class="ms-item" onclick="closeMailSheet()"><span class="ms-dot" style="background:var(--ink-faint)"></span><span class="ms-body"><span class="ms-name">Не сообщать</span><span class="ms-meta">${(phone || mail) ? 'Исполнитель увидит задачу в портале' : 'Контактов исполнителя в таблице нет'}</span></span></button>`);
-  showSheet('Задача добавлена', t.to + ' · ' + (t.text.length > 70 ? t.text.slice(0, 67) + '…' : t.text), rows.join(''));
+  showSheet('Задача добавлена', t.to + ' · ' + (cut(t.text, 68)), rows.join(''));
 }
 
 /* ------- статус ------- */
@@ -5941,7 +5944,7 @@ function openTaskStatus(id){
   const t = ASSIGNMENTS.find(function(x){ return x.id === id; }); if (!t) return;
   const opts = ['Новая', 'В работе', 'Выполнена'].concat(taskAdmin() ? ['Отменена'] : []);
   const dot = { 'Новая':'var(--amber)', 'В работе':'var(--accent)', 'Выполнена':'var(--green)', 'Отменена':'var(--ink-faint)' };
-  showSheet('Статус задачи', t.text.length > 90 ? t.text.slice(0, 87) + '…' : t.text,
+  showSheet('Статус задачи', cut(t.text, 88),
     opts.map(function(s){
       return `<button class="ms-item" onclick="applyTaskStatus(${id}, '${s}')"><span class="ms-dot" style="background:${dot[s]}"></span>
         <span class="ms-body"><span class="ms-name">${s}</span>${t.status === s ? '<span class="ms-meta">Текущий статус</span>' : ''}</span></button>`;
@@ -5954,7 +5957,7 @@ function openTaskStatus(id){
 /* ------- удаление: сначала спрашиваем, потом стираем ------- */
 function askDeleteTask(id){
   const t = ASSIGNMENTS.find(function(x){ return x.id === id; }); if (!t) return;
-  showSheet('Удалить задачу?', t.text.length > 90 ? t.text.slice(0, 87) + '…' : t.text,
+  showSheet('Удалить задачу?', cut(t.text, 88),
     `<div class="tf"><p class="tf-note">Задача пропадёт из списка и из таблицы. Вернуть её будет нельзя. Если задача просто не нужна, можно поставить статус «Отменена»: она останется внизу списка.</p>
       <button class="tf-go danger" onclick="deleteTask(${id})">Удалить</button></div>`);
 }
@@ -7896,6 +7899,7 @@ Object.assign(I18N_EN, {
   'Укажите, кому выдаёте доступ': 'Say who the access is for', 'Не удалось выдать доступ': 'Could not grant access', 'Демо-версия · войдите по гостевому логину': 'Demo · sign in with your guest login', 'Открываем демо…': 'Opening the demo…',
   '1 день': '1 day', '3 дня': '3 days', '7 дней': '7 days', '14 дней': '14 days', '30 дней': '30 days',
   'Демо-режим · изменения не сохраняются': 'Demo mode · changes are not saved', 'Демо · изменения не сохраняются': 'Demo · changes not saved',
+  'Удалить доступ из списка': 'Remove access from the list', 'Удалить доступ': 'Remove access',
   '＋ Привязать к проекту': '＋ Link to a project', 'изменить': 'change', 'не привязана': 'not linked', 'Без проекта': 'No project', 'Сохранить': 'Save', 'пока нет': 'none yet',
   'К проекту ещё не привязана ни одна задача. Привяжите существующую или поставьте новую.': 'No tasks are linked to this project yet. Link an existing one or create a new one.',
   'Привязать существующую задачу…': 'Link an existing task…', 'Привязать': 'Link', '＋ Новая задача по проекту': '＋ New task for this project', 'Выберите задачу': 'Choose a task',
@@ -8022,6 +8026,7 @@ I18N_RULES.push(
   [/(\d+) из (\d+) закрыты не позже первого срока/g, '$1 of $2 closed by the first deadline'], [/(\d+) из (\d+) закрыты/g, '$1 of $2 closed'], [/Подзадачи · (\d+) из (\d+)/g, 'Subtasks · $1 of $2'],
   [/(\d+) из них — подзадачи/g, '$1 of them are subtasks'], [/(\d+) новых, (\d+) в работе/g, '$1 new, $2 in progress'], [/(\d+) от открытых/g, '$1 of open'],
   [/закрыты, а их подзадачи ещё открыты/g, 'closed while their subtasks are still open'], [/просроченных задач: срок не переносили — причины не видны/g, 'overdue tasks with no deadline moves — reasons are not visible'],
+  [/^Удалить гостевой доступ (\S+)(?: \((.+)\))?\? Логин исчезнет из списка насовсем, войти по нему будет нельзя\.$/, function(m, l, n){ return 'Remove guest access ' + l + (n ? ' (' + n + ')' : '') + '? The login disappears from the list for good and can no longer be used.'; }],
   [/^Удалить «(.+)»\?$/, 'Delete “$1”?'],
   [/^Тестовый режим: все письма — новые задачи, переносы, утренняя сводка — приходят только вам(.*?), с пометкой, кому они предназначались\. Остальным ничего не уходит\.$/, 'Test mode: all emails — new tasks, date changes, the morning summary — come only to you$1, marked with who they were meant for. Nobody else gets anything.'],
   [/^Отправлено писем: (\d+) — это сводки каждого сотрудника, все пришли вам\. Проверьте Outlook\.$/, 'Emails sent: $1 — each person’s summary, all sent to you. Check Outlook.'],
@@ -8427,6 +8432,68 @@ async function repDelRule(){
     return r;
   };
 })();
+
+/* ===================== Русская версия: английские названия проектов и этапов — по-русски =====================
+   Сервер присылает trRu: «английский текст → русский перевод» (лист «Перевод»). Меняется только то, что видно на экране:
+   в формах редактирования остаётся исходный текст из таблицы, поэтому сохранение ничего не переписывает. */
+let TR_RU = {}, TR_RU_RE = null;
+try{ const x = JSON.parse(localStorage.getItem('kmm_cache_trru') || 'null'); if (x && x.me === ME && x.tr) TR_RU = x.tr; }catch(e){}
+function trRuBuild(){
+  const keys = Object.keys(TR_RU).filter(function(k){ return k.length >= 4; }).sort(function(a, b){ return b.length - a.length; });
+  TR_RU_RE = keys.length ? new RegExp(keys.map(function(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'g') : null;
+}
+trRuBuild();
+function trRuText(v){
+  if (!TR_RU_RE || !v || !/[A-Za-z]{4}/.test(v)) return v;
+  const k = v.trim(); if (TR_RU[k]) return v.replace(k, TR_RU[k]);
+  return v.replace(TR_RU_RE, function(m, off, str){
+    const a = str.charAt(off - 1), b = str.charAt(off + m.length);
+    if (/[A-Za-z]/.test(a) || /[A-Za-z]/.test(b)) return m;          // только целые фразы
+    return TR_RU[m] || m;
+  });
+}
+(function(){
+  const oA = applyPulled;
+  applyPulled = function(data){
+    try{ if (data && data.trRu && typeof data.trRu === 'object'){ TR_RU = Object.assign({}, TR_RU, data.trRu); trRuBuild(); try{ localStorage.setItem('kmm_cache_trru', JSON.stringify({ me: ME, tr: TR_RU })); }catch(e){} } }catch(e){}
+    const r = oA.apply(this, arguments);
+    if (LANG !== 'en') setTimeout(function(){ trRuWalk(document.body); }, 0);
+    return r;
+  };
+  /* обрезанные названия («Data migration to S…») сначала переводим целиком, потом обрезаем */
+  if (typeof cut === 'function'){ const oc = cut; cut = function(v, n){ if (LANG !== 'en' && v != null && TR_RU[String(v).trim()]) v = TR_RU[String(v).trim()]; return oc(v, n); }; }
+})();
+function trRuNode(n){
+  const v = n.nodeValue; if (!v || !TR_RU_RE) return;
+  const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.isContentEditable || p.closest('[translate="no"]')) return;
+  const nv = trRuText(v); if (nv !== v) n.nodeValue = nv;
+}
+function trRuEl(el){
+  if (!el.getAttribute || !TR_RU_RE) return;
+  ['title', 'aria-label'].forEach(function(a){ const v = el.getAttribute(a); if (v){ const nv = trRuText(v); if (nv !== v) el.setAttribute(a, nv); } });
+}
+function trRuWalk(root){
+  if (!root || !TR_RU_RE) return;
+  if (root.nodeType === 3){ trRuNode(root); return; }
+  if (root.nodeType !== 1) return;
+  trRuEl(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n;
+  while ((n = w.nextNode())){ if (n.nodeType === 3) trRuNode(n); else trRuEl(n); }
+}
+if (LANG !== 'en'){
+  const start = function(){
+    trRuWalk(document.body);
+    new MutationObserver(function(muts){
+      if (!TR_RU_RE) return;
+      muts.forEach(function(m){
+        if (m.type === 'childList') m.addedNodes.forEach(function(n){ trRuWalk(n); });
+        else if (m.type === 'characterData') trRuNode(m.target);
+        else if (m.type === 'attributes') trRuEl(m.target);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label'] });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+}
 
 /* ===================== Задачи: проект и этап, перенос срока через руководителя, вложения, последний комментарий =====================
    Данные с сервера: moveReqs (запросы переноса), attachments (вложения). Решения принимает Код.gs; здесь — показ и действия. */
@@ -8997,7 +9064,7 @@ function gsInner(){
       <div class="ua-c"><span class="ua-k">До</span>${escapeHtml(g.until || '—')}</div>
       <div class="ua-c gs-last"><span class="ua-k">Последний вход</span>${g.count ? gsWhen(g.last) + ' · ' + g.count + ' ' + a2Plural(g.count, 'вход', 'входа', 'входов') : 'ещё не входил'}</div>
       <div class="ua-c">${gsStatusChip(g)}</div>
-      <div class="ua-c ua-act">${live ? `<button class="gs-close" onclick="gsClose('${fEsc(g.login)}', this)">Закрыть</button>` : ''}</div>
+      <div class="ua-c ua-act gs-acts">${live ? `<button class="gs-close" onclick="gsClose('${fEsc(g.login)}', this)">Закрыть</button>` : ''}<button class="gs-close gs-del" onclick="gsDelete('${fEsc(g.login)}', this)" title="Удалить доступ из списка" aria-label="Удалить доступ">Удалить</button></div>
     </div>`;
   }).join('');
   const body = GS_STATE.loading && !GS_STATE.loaded ? '<p class="t-body" style="margin:6px 0">Загрузка…</p>'
@@ -9026,6 +9093,15 @@ async function gsClose(login, btn){
   btn.disabled = false;
   if (!out){ alert(LAST_PUSH_ERROR || 'Не сохранено'); return; }
   gsLoad();
+}
+async function gsDelete(login, btn){
+  const g = GS_STATE.list.find(function(x){ return x.login === login; });
+  if (!confirm('Удалить гостевой доступ ' + login + (g && g.note ? ' (' + g.note + ')' : '') + '? Логин исчезнет из списка насовсем, войти по нему будет нельзя.')) return;
+  btn.disabled = true;
+  const out = await pushAction({ action: 'userGuestDel', login: login });
+  btn.disabled = false;
+  if (!out){ alert(/Неизвестное/.test(LAST_PUSH_ERROR || '') ? 'Сервер ещё старый: опубликуйте новую версию Код.gs' : (LAST_PUSH_ERROR || 'Не удалось удалить')); return; }
+  GS_STATE.list = GS_STATE.list.filter(function(x){ return x.login !== login; }); gsRefresh();
 }
 function gsOpenForm(){
   const opts = [[1, '1 день'], [3, '3 дня'], [7, '7 дней'], [14, '14 дней'], [30, '30 дней']];
