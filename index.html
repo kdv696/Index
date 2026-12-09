@@ -2245,6 +2245,33 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
   .tt-home .li .t{ flex:1 1 calc(100% - 40px); }
   .tt-home .li .t + .mk-chip{ margin-left:26px; }
 }
+/* ===== Гостевой доступ к демо ===== */
+.gs-row{grid-template-columns:1.6fr .8fr 1.3fr .8fr 90px}
+.gs-login{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.gs-last{font-size:13.5px;color:var(--ink-muted)}
+.gs-on{background:var(--green-tint,#E3F3EA);color:var(--green)}
+.gs-off{background:var(--panel);color:var(--ink-faint)}
+.gs-row.off .ua-name b{opacity:.55}
+.gs-row{cursor:default}
+.gs-form{padding:4px 2px 8px}
+.gs-l{display:block;font-size:13px;font-weight:700;color:var(--ink-muted);margin:6px 0 6px}
+.gs-in{display:block;width:100%;box-sizing:border-box;height:44px;margin-top:6px;border:1px solid var(--border);border-radius:10px;padding:0 12px;background:var(--card-bg);color:var(--ink);font:inherit;font-size:15px}
+.gs-days{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.gs-d{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.gs-d.on{background:var(--heading);border-color:var(--heading);color:#fff;font-weight:700}
+.gs-hint{font-size:12.5px;color:var(--ink-faint);margin:10px 0 0}
+.gs-err{color:var(--red);font-size:13px;min-height:18px;margin:6px 0}
+.gs-go{width:100%;height:46px;margin-top:8px}
+.gs-res{border:1px solid var(--border);border-radius:12px;padding:4px 14px;margin-bottom:6px}
+.gs-res div{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border)}
+.gs-res div:first-child{border-top:0}
+.gs-res span{width:110px;flex:none;font-size:13px;color:var(--ink-faint)}
+.gs-res b{min-width:0;word-break:break-all;color:var(--ink)}
+.gs-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.04em}
+@media (max-width:760px){ .gs-row{grid-template-columns:1fr auto} .gs-row .ua-c:nth-child(2),.gs-row .gs-last{grid-column:1/3;font-size:13px} .gs-row .ua-c:nth-child(4){grid-column:2;grid-row:1} .gs-row .ua-act{grid-column:1/3;text-align:left} }
+.gs-close{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.gs-close:hover{border-color:var(--red);color:var(--red)}
+@media (max-width:760px){ .gs-row .ua-act{grid-row:auto} }
 
 </style>
 </head>
@@ -2265,7 +2292,6 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
       <button type="submit" class="auth-btn">Войти</button>
     </form>
     <div style="margin-top:14px;text-align:center;font-size:13px;color:#C9D7E5;"><a onclick="setLang('ru')" style="cursor:pointer;margin:0 8px;">Русский</a> · <a onclick="setLang('en')" style="cursor:pointer;margin:0 8px;">English</a></div>
-    <a href="demo.html" class="auth-demo">Посмотреть демо →<small>вымышленные данные · без входа</small></a>
     <div class="auth-error" id="authError"></div>
   </div>
 </div>
@@ -7112,6 +7138,24 @@ async function ttDoProject(id){
 /* Вкладка «Задачи» теперь — таск-трекер. */
 renderTasks = ttRender;
 
+/* Направления из колонки «Направление»: если в таблице появилось новое (например, «Цифровые инструменты»),
+   оно становится отдельным направлением со своим цветом, а не попадает в чужое по номеру проекта. */
+const CAT_EXTRA_PAL = [['#2F7F86', '#5FB7BE', '#E6F3F4'], ['#9B3D5A', '#D47A95', '#F7E8ED'], ['#7A5C1E', '#C9A04E', '#F6EFDF'], ['#4B5FA6', '#8597DD', '#ECEFF8']];
+function catEnsure(list){
+  (list || []).forEach(function(p){
+    const t = p && p.category ? String(p.category).trim() : '';
+    if (!t || CATEGORIES.some(function(c){ return c.title === t; })) return;
+    const n = CATEGORIES.filter(function(c){ return /^x\d+$/.test(c.key); }).length, pal = CAT_EXTRA_PAL[n % CAT_EXTRA_PAL.length];
+    const at = CATEGORIES.findIndex(function(c){ return c.key === 'other'; });
+    CATEGORIES.splice(at < 0 ? CATEGORIES.length : at, 0, { key: 'x' + n, title: t, ids: [], color: pal[0], colorDark: pal[1], tint: pal[2],
+      icon: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>' });
+  });
+}
+(function(){
+  const oA = applyPulled; applyPulled = function(data){ try{ catEnsure(data && data.projects); }catch(e){} return oA.apply(this, arguments); };
+  try{ if (typeof DATA !== 'undefined') catEnsure(DATA); }catch(e){}
+})();
+
 /* ===================== СВЯЗИ ЭТАПОВ В ГАНТЕ ПРОЕКТА =====================
    У этапа можно указать «начинается после этапа N» (колонка «После этапа» в таблице).
    Гант рисует стрелки от конца предыдущего этапа к началу следующего.
@@ -7653,6 +7697,15 @@ Object.assign(I18N_EN, {
   ' — путь к результату через несколько этапов, срок ориентировочный. Одно действие с конкретной датой — это ': ' is a path to a result through several stages, with an approximate date. One action with a specific date is a ', ' (раздел «Задачи»). ': ' (the “Tasks” section). ',
   'Посмотреть демо →': 'View the demo →', 'вымышленные данные · без входа': 'fictional data · no sign-in', 'Демо-режим': 'Demo mode', 'данные вымышлены, изменения не сохраняются': 'fictional data, changes are not saved',
   'По срокам': 'By due date', 'Сроки': 'Due', 'Эта неделя': 'This week', 'Следующая неделя': 'Next week', 'Позже': 'Later', 'Без срока': 'No due date', 'Выполнено': 'Done', 'сегодня': 'today', 'срочно': 'urgent', 'важно': 'important', 'Срочно': 'Urgent', 'Важно': 'Important', 'Обычно': 'Normal',
+  'Гостевой доступ к демо': 'Guest access to the demo', '+ Гостевой доступ': '+ Guest access', 'Кому': 'For whom', 'До': 'Until', 'Последний вход': 'Last sign-in', 'Статус': 'Status', 'Активен': 'Active', 'Истёк': 'Expired', 'Закрыт': 'Closed', 'Закрыть': 'Close', 'ещё не входил': 'not signed in yet',
+  'Гостевых логинов пока нет.': 'No guest logins yet.', 'Кому выдаёте': 'Who is it for', 'Срок доступа': 'Access period', 'Выдать доступ': 'Grant access', 'Доступ выдан': 'Access granted', 'Ссылка': 'Link', 'Логин': 'Login', 'Пароль': 'Password', 'Действует до': 'Valid until', 'Скопировать приглашение': 'Copy invitation',
+  'Логин и пароль появятся после выдачи': 'Login and password appear after you grant access', 'Пароль больше нигде не показывается — скопируйте его сейчас': 'The password is not shown again — copy it now',
+  'Гость увидит только демо с вымышленными данными. Закрыть доступ раньше срока можно в любой момент.': 'The guest sees only the demo with fictional data. You can close access early at any time.',
+  'В приглашении — ссылка, логин, пароль и срок. Отправьте его гостю в WhatsApp или письмом.': 'The invitation has the link, login, password and period. Send it to the guest by WhatsApp or email.',
+  'Демо открывается по отдельной ссылке, только по гостевому логину. В нём вымышленные данные: настоящие проекты и задачи гость не видит. Пароль показывается один раз — при выдаче.': 'The demo opens by a separate link and only with a guest login. It contains fictional data: the guest never sees real projects and tasks. The password is shown once, when access is granted.',
+  'Укажите, кому выдаёте доступ': 'Say who the access is for', 'Не удалось выдать доступ': 'Could not grant access', 'Демо-версия · войдите по гостевому логину': 'Demo · sign in with your guest login', 'Открываем демо…': 'Opening the demo…',
+  '1 день': '1 day', '3 дня': '3 days', '7 дней': '7 days', '14 дней': '14 days', '30 дней': '30 days',
+  'Демо-режим · изменения не сохраняются': 'Demo mode · changes are not saved', 'Демо · изменения не сохраняются': 'Demo · changes not saved',
   'Удалить отчёт': 'Delete report', 'Да, удалить': 'Yes, delete', 'Нет': 'No', 'Не удалено': 'Not deleted',
   'Отчёт исчезнет у всех, а все сданные по нему отчёты удалятся из таблицы. Отменить это нельзя.': 'The report will disappear for everyone, and all reports submitted under it will be deleted from the sheet. This cannot be undone.',
   'Удалить может тот, кто поставил отчёт': 'Only the person who set the report can delete it', 'Отчёт не найден, обновите портал': 'Report not found, refresh the portal',
@@ -7755,6 +7808,7 @@ I18N_RULES.push(
   [/(\d+) из них — подзадачи/g, '$1 of them are subtasks'], [/(\d+) новых, (\d+) в работе/g, '$1 new, $2 in progress'], [/(\d+) от открытых/g, '$1 of open'],
   [/закрыты, а их подзадачи ещё открыты/g, 'closed while their subtasks are still open'], [/просроченных задач: срок не переносили — причины не видны/g, 'overdue tasks with no deadline moves — reasons are not visible'],
   [/^Удалить «(.+)»\?$/, 'Delete “$1”?'],
+  [/^(.+) · (\d+) (вход|входа|входов)$/, function(m, w, n){ return w + ' · ' + n + (n === '1' ? ' sign-in' : ' sign-ins'); }],
   [/^(пн|вт|ср|чт|пт|сб|вс) (\d\d\.\d\d)$/, function(m, d, x){ return ({пн:'Mon',вт:'Tue',ср:'Wed',чт:'Thu',пт:'Fri',сб:'Sat',вс:'Sun'})[d] + ' ' + x; }], [/^(\d+) (день|дня|дней)$/, '$1 d.'], [/^в задаче «(.+)»$/, 'in task “$1”'],
   [/открытых задач: (\d+)/g, 'open tasks: $1'], [/^новых (\d+)$/, 'new $1'], [/^ход работы (\d+)$/, 'updates $1'], [/^переносов (\d+)$/, 'moves $1'],
   [/^закрыта (\d\d\.\d\d)/, 'closed $1'], [/^срок (\S+) · на (\d+) (дн\.|d\.)/, 'due $1 · $2 d. late'], [/ · срочно$/, ' · urgent'],
@@ -8233,6 +8287,115 @@ async function openUsersSheet(){
   if (document.getElementById('uaGroup')){ closeMailSheet(); await uaLoad(); return; }
   location.hash = '#/tab/more'; setTimeout(uaLoad, 50);
 }
+
+/* ===================== Гостевой доступ к демо-версии (только администратор) =====================
+   «Ещё → Пользователи и доступ»: ниже списка пользователей — гостевые логины к demo.html.
+   Администратор выдаёт логин на срок, пароль показывается один раз; закрыть доступ можно в любой момент. */
+let GS_STATE = { loaded: false, loading: false, err: '', list: [], days: 7 };
+function gsDemoUrl(){ return location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'demo.html'; }
+function gsStatusChip(g){
+  const c = g.status === 'Активен' ? 'gs-on' : 'gs-off';
+  return `<span class="ua-chip ${c}">${escapeHtml(g.status)}</span>`;
+}
+function gsWhen(iso){
+  if (!iso) return '—';
+  const d = new Date(iso); if (isNaN(d)) return '—';
+  return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+function gsInner(){
+  const rows = GS_STATE.list.map(function(g){
+    const live = g.status === 'Активен';
+    return `<div class="ua-row gs-row${live ? '' : ' off'}">
+      <div class="ua-c ua-name"><b>${escapeHtml(g.note || '—')}</b><span class="gs-login">${escapeHtml(g.login)}</span></div>
+      <div class="ua-c"><span class="ua-k">До</span>${escapeHtml(g.until || '—')}</div>
+      <div class="ua-c gs-last"><span class="ua-k">Последний вход</span>${g.count ? gsWhen(g.last) + ' · ' + g.count + ' ' + a2Plural(g.count, 'вход', 'входа', 'входов') : 'ещё не входил'}</div>
+      <div class="ua-c">${gsStatusChip(g)}</div>
+      <div class="ua-c ua-act">${live ? `<button class="gs-close" onclick="gsClose('${fEsc(g.login)}', this)">Закрыть</button>` : ''}</div>
+    </div>`;
+  }).join('');
+  const body = GS_STATE.loading && !GS_STATE.loaded ? '<p class="t-body" style="margin:6px 0">Загрузка…</p>'
+    : (GS_STATE.err ? `<p class="t-body" style="margin:6px 0;color:var(--red)">${escapeHtml(GS_STATE.err)} <a href="#" onclick="gsLoad();return false">Повторить</a></p>`
+    : (rows || '<p class="t-body" style="margin:6px 0">Гостевых логинов пока нет.</p>'));
+  return `<div class="ua-top"><div class="settings-group-title t-label" style="margin:0">Гостевой доступ к демо</div><span class="ua-sp"></span>
+      <button class="ua-add" onclick="gsOpenForm()">+ Гостевой доступ</button></div>
+    <div class="settings-card ua-card">
+      <div class="ua-row ua-head gs-row"><div class="ua-c">Кому</div><div class="ua-c">До</div><div class="ua-c">Последний вход</div><div class="ua-c">Статус</div><div class="ua-c"></div></div>
+      ${body}
+    </div>
+    <p class="t-body ua-note">Демо открывается по отдельной ссылке, только по гостевому логину. В нём вымышленные данные: настоящие проекты и задачи гость не видит. Пароль показывается один раз — при выдаче.</p>`;
+}
+function gsRefresh(){ const g = document.getElementById('gsGroup'); if (g) g.innerHTML = gsInner(); }
+async function gsLoad(){
+  GS_STATE.loading = true; GS_STATE.err = ''; gsRefresh();
+  const out = await pushAction({ action: 'userGuestList' });
+  GS_STATE.loading = false;
+  if (!out){ GS_STATE.err = LAST_PUSH_ERROR || 'Не удалось загрузить список'; gsRefresh(); return; }
+  GS_STATE.list = out.guests || []; GS_STATE.loaded = true; gsRefresh();
+}
+async function gsClose(login, btn){
+  if (!confirm('Закрыть гостевой доступ ' + login + '? Гость сразу потеряет доступ к демо.')) return;
+  btn.disabled = true;
+  const out = await pushAction({ action: 'userGuestClose', login: login });
+  btn.disabled = false;
+  if (!out){ alert(LAST_PUSH_ERROR || 'Не сохранено'); return; }
+  gsLoad();
+}
+function gsOpenForm(){
+  const opts = [[1, '1 день'], [3, '3 дня'], [7, '7 дней'], [14, '14 дней'], [30, '30 дней']];
+  showSheet('Гостевой доступ к демо', 'Логин и пароль появятся после выдачи', `<div class="gs-form">
+    <label class="gs-l">Кому выдаёте<input id="gsNote" class="gs-in" maxlength="200" placeholder="Например: Иван Петров, ТОО «Альфа»"></label>
+    <div class="gs-l">Срок доступа</div>
+    <div class="gs-days">${opts.map(function(o){ return `<button type="button" class="gs-d${o[0] === GS_STATE.days ? ' on' : ''}" onclick="gsDays(${o[0]}, this)">${o[1]}</button>`; }).join('')}</div>
+    <p class="gs-hint">Гость увидит только демо с вымышленными данными. Закрыть доступ раньше срока можно в любой момент.</p>
+    <div class="gs-err" id="gsErr"></div>
+    <button class="ua-add gs-go" onclick="gsCreate(this)">Выдать доступ</button>
+  </div>`);
+  setTimeout(function(){ const i = document.getElementById('gsNote'); if (i) i.focus(); }, 200);
+}
+function gsDays(n, btn){ GS_STATE.days = n; document.querySelectorAll('.gs-d').forEach(function(b){ b.classList.toggle('on', b === btn); }); }
+function gsInvite(r){
+  return 'Демо-версия портала «Статус проектов»\n' + gsDemoUrl() + '\nЛогин: ' + r.login + '\nПароль: ' + r.password + '\nДоступ до ' + r.until + '. Данные в демо вымышленные.';
+}
+async function gsCreate(btn){
+  const note = (document.getElementById('gsNote') || {}).value || '', err = document.getElementById('gsErr');
+  if (!note.trim()){ err.textContent = 'Укажите, кому выдаёте доступ'; return; }
+  btn.disabled = true; err.textContent = '';
+  const out = await pushAction({ action: 'userGuestAdd', note: note.trim(), days: GS_STATE.days });
+  btn.disabled = false;
+  if (!out){ err.textContent = LAST_PUSH_ERROR || 'Не удалось выдать доступ'; return; }
+  window.__gsLast = out;
+  showSheet('Доступ выдан', 'Пароль больше нигде не показывается — скопируйте его сейчас', `<div class="gs-form">
+    <div class="gs-res">
+      <div><span>Ссылка</span><b>${escapeHtml(gsDemoUrl())}</b></div>
+      <div><span>Логин</span><b class="gs-mono">${escapeHtml(out.login)}</b></div>
+      <div><span>Пароль</span><b class="gs-mono">${escapeHtml(out.password)}</b></div>
+      <div><span>Действует до</span><b>${escapeHtml(out.until)}</b></div>
+      <div><span>Кому</span><b>${escapeHtml(out.note)}</b></div>
+    </div>
+    <button class="ua-add gs-go" onclick="gsCopy(this)">Скопировать приглашение</button>
+    <p class="gs-hint">В приглашении — ссылка, логин, пароль и срок. Отправьте его гостю в WhatsApp или письмом.</p>
+  </div>`);
+  gsLoad();
+}
+function gsCopy(btn){
+  const text = gsInvite(window.__gsLast || {});
+  const done = function(){ btn.textContent = LANG === 'en' ? 'Copied ✓' : 'Скопировано ✓'; setTimeout(function(){ btn.textContent = LANG === 'en' ? 'Copy invitation' : 'Скопировать приглашение'; }, 2200); };
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ gsCopyOld(text); done(); }); }
+  else { gsCopyOld(text); done(); }
+}
+function gsCopyOld(text){
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+  try{ document.execCommand('copy'); }catch(e){} t.remove();
+}
+(function(){
+  const o = usersGroupHtml;
+  usersGroupHtml = function(){
+    const h = o.apply(this, arguments);
+    if (!h || !isAdminUser()) return h;
+    if (!GS_STATE.loading) setTimeout(gsLoad, 0);
+    return h + `<div class="settings-group" id="gsGroup">${gsInner()}</div>`;
+  };
+})();
 
 /* ---------- Недельная выгрузка по человеку («Задачи → Отчёты») ----------
    Собирается сама из того, что уже есть в портале: закрытые и новые задачи, ход работы,
