@@ -2315,6 +2315,10 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .ml-row span{color:var(--ink-muted)} .ml-w{color:var(--red);font-weight:600;text-align:right}
 .ml-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 
+.ml-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ml-seg button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.ml-seg button.on{background:var(--heading);border-color:var(--heading);color:#fff;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -2367,6 +2371,9 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
         var ag=(DEMO.attachments||[]).filter(function(x){ return x.id===+q.id; })[0]; if(!ag) return {ok:false,error:'Документ не найден'}; if(ag.kind==='link') return {ok:true,url:ag.url,name:ag.name};
         var dd=(DEMO._attData||{})[ag.id]; if(!dd) return {ok:false,error:'В демо этот файл не хранится — загрузите свой, чтобы проверить'}; return {ok:true,name:ag.name,mime:dd.mime,data:dd.data};
       case 'attDel': DEMO.attachments=(DEMO.attachments||[]).filter(function(x){ return x.id!==+q.id; }); return {ok:true};
+      case 'userMailInfo': case 'userMailSet': DEMO._mail=DEMO._mail||{mode:'off'}; if(q.mode) DEMO._mail.mode=q.mode; return {ok:true,on:DEMO._mail.mode!=='off',mode:DEMO._mail.mode,testTo:DEMO._mail.mode==='test'?'you@company.kz':'',digest:DEMO._mail.mode!=='off',quota:100,users:5,withMail:[],without:[],url:''};
+      case 'userMailTest': return {ok:true};
+      case 'userMailDigest': return {ok:true,sent:2};
       case 'assignMark': t=find(q.id); t.kind=q.kind; return {ok:true,task:cp(t)};
       case 'assignDel': DEMO.assignments=DEMO.assignments.filter(function(x){ return x.id!==+q.id; }); return {ok:true,id:q.id};
       case 'assignToProject':
@@ -7966,6 +7973,8 @@ Object.assign(I18N_EN, {
   'Письма приходят в Outlook на адреса из листа «Телефоны» (колонка «Почта») и отправляются с Google-аккаунта таблицы — не больше 100 в день. Если письма попадают в «Нежелательную почту», добавьте отправителя в доверенные.': 'Emails go to Outlook addresses from the “Телефоны” (Phones) sheet, “Почта” (Email) column, and are sent from the sheet’s Google account — up to 100 a day. If they land in Junk, mark the sender as safe.',
   'Вопрос перенесли на заседание правления Группы 17 декабря': 'The item was moved to the Group Board meeting on 17 December',
   'моя команда': 'my team',
+  'Только мне (тест)': 'Only me (test)', 'Всем': 'Everyone', 'Прислать мне пример утренней сводки': 'Send me a sample morning summary', 'Включить уведомления для всех? Письма начнут приходить всем, у кого указана почта.': 'Turn on notifications for everyone? Everyone with an email will start receiving them.',
+  'Сегодня сводки пустые: ни у кого нет просрочек, близких сроков и новых событий.': 'Today’s summaries are empty: no overdue items, close deadlines or new events.',
   'Удалить отчёт': 'Delete report', 'Да, удалить': 'Yes, delete', 'Нет': 'No', 'Не удалено': 'Not deleted',
   'Отчёт исчезнет у всех, а все сданные по нему отчёты удалятся из таблицы. Отменить это нельзя.': 'The report will disappear for everyone, and all reports submitted under it will be deleted from the sheet. This cannot be undone.',
   'Удалить может тот, кто поставил отчёт': 'Only the person who set the report can delete it', 'Отчёт не найден, обновите портал': 'Report not found, refresh the portal',
@@ -8068,6 +8077,8 @@ I18N_RULES.push(
   [/(\d+) из них — подзадачи/g, '$1 of them are subtasks'], [/(\d+) новых, (\d+) в работе/g, '$1 new, $2 in progress'], [/(\d+) от открытых/g, '$1 of open'],
   [/закрыты, а их подзадачи ещё открыты/g, 'closed while their subtasks are still open'], [/просроченных задач: срок не переносили — причины не видны/g, 'overdue tasks with no deadline moves — reasons are not visible'],
   [/^Удалить «(.+)»\?$/, 'Delete “$1”?'],
+  [/^Тестовый режим: все письма — новые задачи, переносы, утренняя сводка — приходят только вам(.*?), с пометкой, кому они предназначались\. Остальным ничего не уходит\.$/, 'Test mode: all emails — new tasks, date changes, the morning summary — come only to you$1, marked with who they were meant for. Nobody else gets anything.'],
+  [/^Отправлено писем: (\d+) — это сводки каждого сотрудника, все пришли вам\. Проверьте Outlook\.$/, 'Emails sent: $1 — each person’s summary, all sent to you. Check Outlook.'],
   [/^перенос на (\d\d\.\d\d) ждёт решения$/, 'new date $1 awaiting decision'], [/^с опозданием (\d+) (день|дня|дней)$/, '$1 d. late'], [/^раньше на (\d+) (день|дня|дней)$/, '$1 d. early'],
   [/^выполнено (\d\d\.\d\d) · \+(\d+) (день|дня|дней)$/, 'done $1 · +$2 d.'], [/^ · изначально (\S+), переносили (\d+) (раз|раза)$/, ' · originally $1, moved $2 times'], [/^(\d+) открыто · (\d+) всего$/, '$1 open · $2 total'],
   [/^Ждёт решения: $/, 'Awaiting decision: '], [/^\. До решения действует срок (\S+)\.$/, '. Until then the due date stays $1.'], [/^ · просит (.+) · (.+)$/, ' · requested by $1 · $2'],
@@ -8931,12 +8942,12 @@ function mlInner(){
   const i = ML_STATE.info;
   const body = ML_STATE.loading && !ML_STATE.loaded ? '<p class="t-body" style="margin:6px 0">Загрузка…</p>'
     : (ML_STATE.err ? `<p class="t-body" style="margin:6px 0;color:var(--red)">${escapeHtml(ML_STATE.err)} <a href="#" onclick="mlLoad();return false">Повторить</a></p>`
-    : (!i ? '' : `<div class="ml-st"><span class="ua-chip ${i.on ? 'gs-on' : 'gs-off'}">${i.on ? 'Включены' : 'Выключены'}</span>
-        <span>${i.on ? 'Сразу — новая задача, запрос на перенос и решение по нему. Каждое утро в 8:00 — сводка за день' + (i.digest ? '' : ' (расписание не создано)') + '.' : 'Письма не отправляются.'}</span></div>
+    : (!i ? '' : `<div class="ml-seg" role="radiogroup">${[['off', 'Выключены'], ['test', 'Только мне (тест)'], ['on', 'Всем']].map(function(m){ return `<button class="${i.mode === m[0] ? 'on' : ''}" role="radio" aria-checked="${i.mode === m[0]}" onclick="mlSet('${m[0]}', this)">${m[1]}</button>`; }).join('')}</div>
+      <div class="ml-st"><span>${i.mode === 'off' ? 'Письма не отправляются.' : (i.mode === 'test' ? 'Тестовый режим: все письма — новые задачи, переносы, утренняя сводка — приходят только вам' + (i.testTo ? ' (' + escapeHtml(i.testTo) + ')' : '') + ', с пометкой, кому они предназначались. Остальным ничего не уходит.' : 'Сразу — новая задача, запрос на перенос и решение по нему. Каждое утро в 8:00 — сводка за день' + (i.digest ? '' : ' (расписание не создано)') + '.')}</span></div>
       <div class="ml-row"><span>Почта указана</span><b>${i.withMail.length} из ${i.users}</b></div>
       ${i.without.length ? `<div class="ml-row"><span>Без почты</span><b class="ml-w">${i.without.map(escapeHtml).join(', ')}</b></div>` : ''}
       ${i.quota !== null ? `<div class="ml-row"><span>Осталось писем на сегодня</span><b>${i.quota}</b></div>` : ''}
-      <div class="ml-acts"><button class="ua-add" onclick="mlSet(${i.on ? 'false' : 'true'}, this)">${i.on ? 'Выключить' : 'Включить уведомления'}</button><button class="gs-close" onclick="mlTest(this)">Отправить мне тестовое письмо</button></div>
+      <div class="ml-acts"><button class="gs-close" onclick="mlTest(this)">Отправить мне тестовое письмо</button><button class="gs-close" onclick="mlDigest(this)">Прислать мне пример утренней сводки</button></div>
       ${ML_STATE.msg ? `<p class="t-body" style="margin:8px 0 0">${escapeHtml(ML_STATE.msg)}</p>` : ''}`));
   return `<div class="ua-top"><div class="settings-group-title t-label" style="margin:0">Уведомления на почту</div></div>
     <div class="settings-card ua-card ml-card">${body}</div>
@@ -8950,13 +8961,21 @@ async function mlLoad(){
   if (!out){ ML_STATE.err = LAST_PUSH_ERROR || 'Не удалось загрузить'; mlRefresh(); return; }
   ML_STATE.info = out; ML_STATE.loaded = true; mlRefresh();
 }
-async function mlSet(on, btn){
+async function mlSet(mode, btn){
+  if (mode === 'on' && !confirm('Включить уведомления для всех? Письма начнут приходить всем, у кого указана почта.')) return;
   btn.disabled = true; ML_STATE.msg = '';
   const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
-  const out = await pushAction({ action: 'userMailSet', on: on, url: base });
+  const out = await pushAction({ action: 'userMailSet', mode: mode, url: base });
   btn.disabled = false;
   if (!out){ ML_STATE.msg = LAST_PUSH_ERROR || 'Не сохранено'; mlRefresh(); return; }
   ML_STATE.info = out; mlRefresh();
+}
+async function mlDigest(btn){
+  btn.disabled = true; ML_STATE.msg = '';
+  const out = await pushAction({ action: 'userMailDigest' });
+  btn.disabled = false;
+  ML_STATE.msg = out ? (out.sent ? 'Отправлено писем: ' + out.sent + ' — это сводки каждого сотрудника, все пришли вам. Проверьте Outlook.' : 'Сегодня сводки пустые: ни у кого нет просрочек, близких сроков и новых событий.') : (LAST_PUSH_ERROR || 'Не отправлено');
+  mlRefresh();
 }
 async function mlTest(btn){
   btn.disabled = true; ML_STATE.msg = '';
