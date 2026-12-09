@@ -7156,6 +7156,83 @@ function catEnsure(list){
   try{ if (typeof DATA !== 'undefined') catEnsure(DATA); }catch(e){}
 })();
 
+/* «Аналитика → Эффективность»: кроме этапов проектов учитываются поручения (задачи и подзадачи) — по главному ответственному. */
+(function(){
+a2People = function(m){
+  /* Вес этапа = его длительность в днях (начало → план или факт); без дат — средняя длительность по портфелю. */
+  const durOf = function(x, s, i){
+    const raw = (x.p.subtasks[i] || {}).duration, num = parseFloat(String(raw || '').replace(',', '.'));
+    const end = s.plan || s.fact;
+    if (s.start && end && end >= s.start) return Math.max(1, daysBetween(end, s.start) + 1);
+    if (num > 0) return Math.round(num);
+    return null;
+  };
+  const known = [];
+  m.projects.forEach(function(x){ x.stages.forEach(function(s, i){ const d = durOf(x, s, i); if (d) known.push(d); }); });
+  known.sort(function(a, b){ return a - b; });
+  const median = known.length ? known[Math.floor(known.length / 2)] : 14;
+  const map = {};
+  /* Поручения тоже работа: задачи без подзадач (и сами подзадачи) считаются по главному ответственному,
+     как этапы — с весом по длительности. Иначе человек, у которого только задачи, в «Эффективности» не виден. */
+  const tasks = [];
+  (typeof ASSIGNMENTS !== 'undefined' ? ASSIGNMENTS : []).forEach(function(t){
+    if (!t || !t.to || t.status === 'Отменена') return;
+    if (ASSIGNMENTS.some(function(k){ return k.parent === t.id && k.status !== 'Отменена'; })) return;
+    const pd = function(v){ return v ? parseRuDate(String(v)) : null; };
+    const s = { name: t.text, owner: t.to, start: pd(t.start), plan: pd(t.due), fact: pd(t.done), done: t.status === 'Выполнена', prog: t.status === 'В работе', task: t.id };
+    const end = s.plan || s.fact;
+    tasks.push({ s: s, d: s.start && end && end >= s.start ? Math.max(1, daysBetween(end, s.start) + 1) : null });
+  });
+  const units = [];
+  m.projects.forEach(function(x){ x.stages.forEach(function(s, i){ units.push({ x: x, s: s, i: i, d: durOf(x, s, i) || median }); }); });
+  tasks.forEach(function(o){ units.push({ x: { p: { id: 0 } }, s: o.s, i: -1, d: o.d || median, task: o.s.task }); });
+  units.forEach(function(u){
+    const x = u.x, s = u.s, i = u.i, d = u.d;
+    ownerNames(s.owner).forEach(function(n){
+      const q = map[n] || (map[n] = { name: n, n: 0, nt: 0, done: 0, prog: 0, late: 0, proj: {}, load: 0, doneLoad: 0, spN: 0, spLate: 0, spPlan: 0, spAct: 0, odL: [], ltL: [] });
+      if (u.task) q.nt++; else { q.n++; q.proj[x.p.id] = 1; } q.load += d;
+      if (s.done){ q.done++; q.doneLoad += d; }
+      else { if (s.prog) q.prog++; if (s.plan && s.plan < m.today){ q.late++; q.odL.push({ p: x.p, i: i, s: s, task: u.task, d: daysBetween(m.today, s.plan) }); } }
+      /* Соблюдение сроков: плановая длительность / фактическая (начало → план и начало → факт).
+         Сдан раньше срока — засчитывается как в срок (не больше 100%). Не сдан и срок прошёл — факт считается по сегодняшний день. */
+      if (s.start && s.plan && s.plan >= s.start){
+        const pd = daysBetween(s.plan, s.start) + 1;
+        let end = null;
+        if (s.done) end = s.fact || (s.mod && s.mod <= s.plan ? s.plan : null);
+        else if (s.plan < m.today) end = m.today;
+        if (end){ const ad = Math.max(1, daysBetween(end, s.start) + 1); q.spN++; q.spPlan += pd; q.spAct += Math.max(pd, ad); if (ad > pd){ q.spLate++; q.ltL.push({ p: x.p, i: i, s: s, task: u.task, d: ad - pd, done: s.done }); } }
+      }
+    });
+  });
+  const list = Object.keys(map).map(function(k){ return map[k]; }).filter(function(q){ return !isLeadUser() || isMe(q.name); })
+    .sort(function(a, b){ return b.load - a.load; });
+  if (!list.length) return a2Sec('a2-people', 'Эффективность ответственных', 'Adobe · Microsoft · GE', '', '', '<div class="a2-empty">Ответственные не указаны.</div>', '');
+  const bar = function(pc, col){ return `<div class="a2-pbar"><i style="width:${Math.max(2, pc)}%;background:${col}"></i></div>`; };
+  const stList = function(arr){
+    return arr.slice().sort(function(a, b){ return b.d - a.d; }).map(function(o){
+      const what = o.done ? 'сдан позже плана на ' + o.d + ' ' + dWord(o.d) : 'просрочен ' + o.d + ' ' + dWord(o.d);
+      if (o.task) return `<a class="a2-rag-det" onclick="ttGoTask(${o.task})"><b>Задача · ${escapeHtml(cut(o.s.name, 80))}</b><span>${what} · срок ${a2Fmt(o.s.plan)}.${o.s.plan.getFullYear()}</span></a>`;
+      return `<a class="a2-rag-det" onclick="openProjectStage(${o.p.id}, ${o.i})"><b>Проект ${o.p.id} · ${o.i + 1}. ${escapeHtml(cut(o.s.name, 80))}</b><span>${what} · план ${a2Fmt(o.s.plan)}.${o.s.plan.getFullYear()}</span></a>`;
+    }).join('');
+  };
+  const cards = list.map(function(q, qi){
+    const res = Math.round(q.doneLoad / q.load * 100);
+    const sp = q.spN ? Math.round(q.spPlan / q.spAct * 100) : null;
+    return `<div class="a2-person"><div class="a2-person-h"><div class="a2-person-av">${escapeHtml(initials(q.name))}</div><div><div class="a2-person-n">${escapeHtml(q.name)}</div><div class="a2-person-s">${[q.n ? q.n + ' ' + a2Plural(q.n, 'этап', 'этапа', 'этапов') + ' · ' + Object.keys(q.proj).length + ' ' + a2Plural(Object.keys(q.proj).length, 'проект', 'проекта', 'проектов') : '', q.nt ? q.nt + ' ' + a2Plural(q.nt, 'задача', 'задачи', 'задач') : ''].filter(Boolean).join(' · ')}</div></div></div>
+      <div class="a2-pm"><div class="a2-pm-h"><span>Выполнено</span><b>${res}%</b></div>${bar(res, 'var(--green)')}<div class="a2-pm-s">закрыто ${q.done} из ${q.n + q.nt}</div></div>
+      <div class="a2-pm"><div class="a2-pm-h"><span>Соблюдение сроков</span><b>${sp === null ? '—' : sp + '%'}</b></div>${bar(sp === null ? 0 : sp, 'var(--accent)')}<div class="a2-pm-s">${sp === null ? 'нет этапов с началом и плановым сроком, срок которых наступил' : 'по ' + q.spN + ' ' + a2Plural(q.spN, 'этапу', 'этапам', 'этапам') + (q.spLate ? ', <button class="a2-pl-btn" onclick="a2PplToggle(this,\'lt' + qi + '\')">с опозданием ' + q.spLate + ' ›</button>' : ', все в срок')}</div></div>
+      <div class="a2-pm-row"><span>В работе <b>${q.prog}</b></span>${q.late ? `<button class="a2-pl-btn red" onclick="a2PplToggle(this,'od${qi}')">Просрочено <b>${q.late}</b> ›</button>` : '<span>Просрочено <b>0</b></span>'}</div>
+      ${q.late ? `<div class="a2-pl-list" data-k="od${qi}" hidden><div class="a2-pl-h">Просроченные этапы — нажмите, чтобы открыть</div>${stList(q.odL)}</div>` : ''}
+      ${q.spLate ? `<div class="a2-pl-list" data-k="lt${qi}" hidden><div class="a2-pl-h">Этапы с опозданием — нажмите, чтобы открыть</div>${stList(q.ltL)}</div>` : ''}</div>`;
+  }).join('');
+  return a2Sec('a2-people', 'Эффективность ответственных', 'Adobe · Microsoft · GE',
+    '«Выполнено» — доля работы, доведённой до конца (длинные этапы весят больше коротких). «Соблюдение сроков» = плановая длительность / фактическая × 100%, по этапам, у которых есть дата начала и плановый срок. Сдал раньше срока — 100%, не больше. Не сдан и срок прошёл — процент падает с каждым днём.',
+    isLeadUser() ? 'Здесь видны только ваши показатели.' : '',
+    `<div class="a2-people">${cards}</div>`,
+    'Без рейтинга «лучший — худший»: только факты по работе. Так делают Adobe, Microsoft и GE, отказавшиеся от ранжирования людей.');
+};
+})();
+
 /* ===================== СВЯЗИ ЭТАПОВ В ГАНТЕ ПРОЕКТА =====================
    У этапа можно указать «начинается после этапа N» (колонка «После этапа» в таблице).
    Гант рисует стрелки от конца предыдущего этапа к началу следующего.
