@@ -2277,6 +2277,43 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .a2-person-h + .ef-blk{border-top:0;padding-top:0;margin-top:6px}
 .ef-h{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--heading);margin-bottom:6px}
 .ef-h span{font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink-faint);margin-left:6px}
+/* ===== Задачи: последний комментарий, проект, перенос через руководителя, документы ===== */
+@media (min-width:701px){ .tt .tk-r{grid-template-columns:22px minmax(0,1fr) 130px 88px 130px 230px 40px} }
+.tt .tt-lc{font-size:12.5px; line-height:1.3; color:var(--ink-2); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-width:0}
+.tt .tt-lc b{color:var(--ink); font-weight:700}
+.tt .tt-lc i{display:block; font-style:normal; font-size:11px; color:var(--ink-faint); margin-top:1px}
+.tt .tt-lc.mu{color:var(--ink-faint)}
+.tt .tt-pj{font-style:normal; color:var(--heading); font-weight:600}
+.tt .tt-pjsel{height:32px; border-radius:999px; border:1px solid var(--border); background:var(--card-bg); color:var(--ink); font:inherit; font-size:13px; padding:0 12px; max-width:320px; cursor:pointer}
+.tt .tt-req{border:1px solid var(--border); border-left:4px solid var(--amber); background:var(--panel); border-radius:10px; padding:12px 14px; margin:12px 0}
+.tt .tt-req.act{border-left-color:var(--red)}
+.tt .tt-req-h{font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--heading); margin-bottom:6px}
+.tt .tt-req-b{font-size:14px; line-height:1.45; color:var(--ink)}
+.tt .tt-req textarea{margin-top:10px; width:100%; box-sizing:border-box; display:block; font:inherit; font-size:14px; padding:8px 10px; border-radius:8px}
+.tt .att-l{display:grid; gap:2px; margin-top:4px}
+.tt .att-r{display:grid; grid-template-columns:24px minmax(0,1fr) auto 28px; align-items:center; gap:8px; padding:7px 4px; border-bottom:1px solid var(--border)}
+.tt .att-r:last-child{border-bottom:0}
+.tt .att-i{font-size:17px; text-align:center}
+.tt .att-n{color:var(--heading); font-weight:600; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tt .att-n:hover{text-decoration:underline}
+.tt .att-m{font-size:12px; color:var(--ink-faint); white-space:nowrap}
+.tt .att-x{border:0; background:transparent; color:var(--ink-faint); cursor:pointer; font-size:13px; border-radius:6px; height:26px}
+.tt .att-x:hover{color:var(--red); background:var(--panel)}
+.tt .att-up{cursor:pointer}
+.tt .att-st{font-size:12.5px; color:var(--ink-2); min-height:0}
+.tt .att-st:not(:empty){margin:6px 0}
+.tt .att-f{display:grid; gap:8px; margin-top:8px}
+.pj-tasks{background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius, 14px); padding:14px 18px; margin:16px 0}
+.pj-tasks-h{display:flex; align-items:baseline; gap:10px; margin-bottom:6px}
+.pj-tasks-h b{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--heading)}
+.pj-tasks-h span{font-size:12.5px; color:var(--ink-faint)}
+@media (max-width:700px){ .tt .tt-lc{flex-basis:100%; -webkit-line-clamp:1} .tt .att-r{grid-template-columns:22px minmax(0,1fr) 28px} .tt .att-m{grid-column:2; grid-row:2; white-space:normal} }
+.ml-card{padding:14px 16px}
+.ml-st{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--ink);margin-bottom:8px}
+.ml-st .ua-chip{flex:none}
+.ml-row{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);font-size:14px}
+.ml-row span{color:var(--ink-muted)} .ml-w{color:var(--red);font-weight:600;text-align:right}
+.ml-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 
 </style>
 </head>
@@ -2302,12 +2339,12 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
     switch(q.action){
       case 'assignAdd':
         if(!q.text) return {ok:false,error:'Укажите, что нужно сделать'};
-        t={id:nextId(),created:new Date().toISOString(),from:me,to:q.to,text:q.text,due:ru(q.due),status:'Новая',project:+q.project||null,done:'',plan:ru(q.due),moves:[],parent:+q.parent||0,start:ru(q.start)||today(),dir:q.dir||'',desc:q.desc||'',source:'Портал',kind:'',result:''};
+        t={id:nextId(),created:new Date().toISOString(),from:me,to:q.to,text:q.text,due:ru(q.due),status:'Новая',project:+q.project||null,stage:+q.project?(+q.stage||0):0,done:'',plan:ru(q.due),moves:[],parent:+q.parent||0,start:ru(q.start)||today(),dir:q.dir||'',desc:q.desc||'',source:'Портал',kind:'',result:''};
         t.prio=q.prio||'Обычно'; t.co=(q.co||[]).slice(); DEMO.assignments.push(t); return {ok:true,task:cp(t)};
       case 'assignEdit':
         t=find(q.id); if(!t) return {ok:false,error:'нет'}; var nd=ru(q.due);
         if(t.due && nd!==t.due){ if(!q.reason||q.reason.length<5) return {ok:false,error:'Опишите причину переноса срока'}; t.moves.push({at:today(),from:t.due,to:nd,reason:q.reason,who:me}); }
-        Object.assign(t,{text:q.text,to:q.to,due:nd,project:+q.project||null,start:ru(q.start),dir:q.dir||'',desc:q.desc||'',parent:+q.parent||0}); if(q.prio) t.prio=q.prio; if(q.co!==undefined) t.co=(q.co||[]).slice(); return {ok:true,task:cp(t)};
+        Object.assign(t,{text:q.text,to:q.to,due:nd,project:+q.project||null,stage:+q.project?(+q.stage||0):0,start:ru(q.start),dir:q.dir||'',desc:q.desc||'',parent:+q.parent||0}); if(q.prio) t.prio=q.prio; if(q.co!==undefined) t.co=(q.co||[]).slice(); return {ok:true,task:cp(t)};
       case 'assignPrio':
         t=find(q.id); t.prio=q.prio; return {ok:true,task:cp(t)};
       case 'assignStatus':
@@ -2316,6 +2353,20 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
         return {ok:true,task:cp(t),closed:closed};
       case 'assignDue':
         t=find(q.id); var d2=ru(q.due); if(!q.reason||q.reason.length<5) return {ok:false,error:'Опишите причину переноса срока'}; t.moves.push({at:today(),from:t.due,to:d2,reason:q.reason,who:me}); if(!t.plan) t.plan=t.due; t.due=d2; return {ok:true,task:cp(t)};
+      case 'moveDecide':
+        var mq=(DEMO.moveReqs||[]).filter(function(x){ return x.id===+q.id; })[0]; if(!mq||mq.status!=='Ожидает') return {ok:false,error:'По этому запросу уже есть решение'};
+        t=find(mq.task); if(q.ok){ t.moves.push({at:today(),from:t.due,to:mq.to,reason:mq.reason+' · запросил '+mq.by+', утвердил '+me,who:me}); if(!t.plan) t.plan=t.due; t.due=mq.to; }
+        mq.status=q.ok?'Утверждён':'Отклонён'; mq.decidedBy=me; mq.decided=new Date().toISOString(); mq.note=q.note||''; return {ok:true,req:JSON.parse(JSON.stringify(mq)),task:cp(t)};
+      case 'moveCancel': (DEMO.moveReqs||[]).forEach(function(x){ if(x.id===+q.id) x.status='Отозван'; }); return {ok:true};
+      case 'attAdd':
+        DEMO.attachments=DEMO.attachments||[]; DEMO._attData=DEMO._attData||{}; var aid=DEMO.attachments.reduce(function(m,x){ return Math.max(m,x.id); },0)+1;
+        if(q.url){ if(!/^https:\/\//i.test(q.url)) return {ok:false,error:'Нужна ссылка, которая начинается с https://'}; var al={id:aid,task:+q.task,kind:'link',name:q.name||String(q.url).replace(/^https:\/\//,'').slice(0,80),size:0,url:q.url,by:me,at:new Date().toISOString()}; DEMO.attachments.push(al); return {ok:true,att:al}; }
+        var sz=Math.round(String(q.data||'').length*3/4); if(sz>10*1024*1024) return {ok:false,error:'Файл больше 10 МБ — прикрепите ссылку на него'};
+        DEMO._attData[aid]={mime:q.mime,data:q.data}; var af={id:aid,task:+q.task,kind:'file',name:q.name,size:sz,url:'',by:me,at:new Date().toISOString()}; DEMO.attachments.push(af); return {ok:true,att:af};
+      case 'attGet':
+        var ag=(DEMO.attachments||[]).filter(function(x){ return x.id===+q.id; })[0]; if(!ag) return {ok:false,error:'Документ не найден'}; if(ag.kind==='link') return {ok:true,url:ag.url,name:ag.name};
+        var dd=(DEMO._attData||{})[ag.id]; if(!dd) return {ok:false,error:'В демо этот файл не хранится — загрузите свой, чтобы проверить'}; return {ok:true,name:ag.name,mime:dd.mime,data:dd.data};
+      case 'attDel': DEMO.attachments=(DEMO.attachments||[]).filter(function(x){ return x.id!==+q.id; }); return {ok:true};
       case 'assignMark': t=find(q.id); t.kind=q.kind; return {ok:true,task:cp(t)};
       case 'assignDel': DEMO.assignments=DEMO.assignments.filter(function(x){ return x.id!==+q.id; }); return {ok:true,id:q.id};
       case 'assignToProject':
@@ -2363,7 +2414,7 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
   var of=window.fetch;
   window.fetch=function(u,o){
     if(String(u).indexOf('demo.invalid')>-1){ var self=this, args=arguments; return READY.then(function(){
-      var body=DEMO; if(String(u).indexOf('lang=en')>-1){ body=Object.assign({},DEMO,{tr:DEMO._tr}); }
+      var body=Object.assign({},DEMO,{_attData:undefined}); if(String(u).indexOf('lang=en')>-1){ body=Object.assign({},DEMO,{tr:DEMO._tr,_attData:undefined}); }
       if(o&&o.method==='POST'){ var q={}; try{ q=JSON.parse(o.body||'{}'); }catch(e){} body=act(q); }
       return new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}); });
     }
@@ -2535,7 +2586,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.08-1';
+const APP_VERSION = '2026.12.09-1';
 const API_URL = 'https://demo.invalid/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -6854,15 +6905,17 @@ function ttRow(t, opts){
     t.dir ? escapeHtml(t.dir) : '',
     (t.start || t.due) ? escapeHtml((t.start ? t.start.slice(0, 5) : '…') + ' – ' + (t.due ? t.due.slice(0, 5) : '…')) : '',
     opts.who ? escapeHtml(t.to) : '',
+    typeof ttProjLabel === 'function' ? ttProjLabel(t) : '',
+    typeof ttReqLabel === 'function' ? ttReqLabel(t) : '',
     opts.as && !ttSame(t.to, opts.as) ? '<em class="tt-co">соисполнитель · главный: ' + escapeHtml(t.to) + '</em>' : (ttCo(t).length ? 'с ' + escapeHtml(ttCo(t).join(', ')) : '')
   ].filter(Boolean).join(' · ');
   const bl = typeof blocksForTask === 'function' ? blocksForTask(t.id).length : 0;
   return `<div class="tk-r" onclick="ttOpen(${t.id})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')ttOpen(${t.id})">
     <span class="ck${taskOpen(t) ? '' : ' done'}"></span>
     <div class="tk-n"><b>${parent ? '↳ ' : ''}${escapeHtml(t.text)}</b><span>${meta}${bl ? ' · <em class="tt-wait">ждём: ' + bl + '</em>' : ''}</span></div>
-    <div class="m">${ttChip(cx.cls, cx.l)}<div class="sub">${kids.length ? d + ' из ' + kids.length + '<i><em style="width:' + Math.round(d / kids.length * 100) + '%"></em></i>' : '<span class="mk-sub">—</span>'}</div>${ttDueChip(t)}${ttChip('src', escapeHtml(t.source || 'Портал'))}<span class="cmt">${n ? '💬 ' + n : ''}</span></div></div>`;
+    <div class="m">${ttChip(cx.cls, cx.l)}<div class="sub">${kids.length ? d + ' из ' + kids.length + '<i><em style="width:' + Math.round(d / kids.length * 100) + '%"></em></i>' : '<span class="mk-sub">—</span>'}</div>${ttDueChip(t)}${typeof ttLastCmt === 'function' ? ttLastCmt(t) : ''}<span class="cmt">${n ? '💬 ' + n : ''}</span></div></div>`;
 }
-const TT_HEAD = '<div class="tk-r head"><span></span><span>Задача</span><span>Приоритет</span><span>Подзадачи</span><span>Срок</span><span>Источник</span><span></span></div>';
+const TT_HEAD = '<div class="tk-r head"><span></span><span>Задача</span><span>Приоритет</span><span>Подзадачи</span><span>Срок</span><span>Последний комментарий</span><span></span></div>';
 function ttGroupOrder(rows){
   const me = ttMe(), names = [];
   rows.forEach(function(t){ [t.to].concat(ttCo(t)).forEach(function(x){ if (x && !names.some(function(n){ return ttSame(n, x); })) names.push(x); }); });
@@ -7074,18 +7127,18 @@ function ttCard(id){
     ['Ответственный', escapeHtml(t.to) + (ttCo(t).length ? ' <span class="mk-sub">· главный</span>' : '')],
     ttCo(t).length ? ['Соисполнители', escapeHtml(ttCo(t).join(', '))] : null,
     t.dir ? ['Направление', escapeHtml(t.dir)] : null,
-    ['Сроки', escapeHtml((t.start || '…') + ' – ' + (t.due || 'без срока'))],
-    moves.length && t.plan && t.plan !== t.due ? ['Первый срок', escapeHtml(t.plan) + ' · переносили ' + moves.length + ' ' + (moves.length === 1 ? 'раз' : (moves.length < 5 ? 'раза' : 'раз'))] : null,
-    t.done ? ['Выполнено', escapeHtml(t.done)] : null,
+    ['Начало', escapeHtml(t.start || '—')],
+    ['Плановый срок', escapeHtml(t.due || 'без срока') + (moves.length && t.plan && t.plan !== t.due ? ' <span class="mk-sub">· изначально ' + escapeHtml(t.plan) + ', переносили ' + moves.length + ' ' + (moves.length === 1 ? 'раз' : (moves.length < 5 ? 'раза' : 'раз')) + '</span>' : '')],
+    ['Фактически', typeof ttFactHtml === 'function' ? ttFactHtml(t) : escapeHtml(t.done || '—')],
     parent ? ['Входит в задачу', `<a onclick="ttOpen(${parent.id})" class="tt-link">${escapeHtml(parent.text)}</a>`] : null,
-    proj ? ['Проект', `<a onclick="ttGoProject(${proj.id})" class="tt-link">№ ${pad2(proj.id)} · ${escapeHtml(proj.title)}</a>`] : null,
+    proj ? ['Проект', `<a onclick="ttGoProject(${proj.id})" class="tt-link">№ ${pad2(proj.id)} · ${escapeHtml(proj.title)}</a>` + (typeof ttStageOf === 'function' && ttStageOf(t) ? `<br><a onclick="ttGoStage(${t.id})" class="tt-link mk-sub">Этап ${ttStageOf(t).i + 1}. ${escapeHtml(ttStageOf(t).s.name)}</a>` : '')] : null,
     kids.length ? ['Подзадачи', `<span style="color:${openKids.some(function(k){ return (ttLate(k) || 0) > 0; }) ? 'var(--red)' : 'inherit'}">${done} из ${kids.length} закрыты</span>`] : null,
     t.result ? ['Результат', escapeHtml(t.result)] : null
   ].filter(Boolean);
   const hist = moves.length ? `<div class="sec-t">История переносов · ${moves.length}</div><div class="hist">${moves.map(function(m){ return `<div><b>${escapeHtml(m.from)} → ${escapeHtml(m.to)}</b> · ${escapeHtml(m.at)}${m.who ? ' · ' + escapeHtml(m.who) : ''}<br>${escapeHtml(m.reason)}</div>`; }).join('')}</div>` : '';
   const acts = [
     can && taskOpen(t) ? `<button class="mk-btn sm ghost" onclick="openTaskStatus(${id})">Статус: ${escapeHtml(t.status)}</button>` : '',
-    can && taskOpen(t) && t.due ? `<button class="mk-btn sm ghost" onclick="openTaskMove(${id})">📅 Перенести срок</button>` : '',
+    can && taskOpen(t) && t.due ? `<button class="mk-btn sm ghost" onclick="openTaskMove(${id})">📅 ${typeof ttCanMoveDirect === 'function' && !ttCanMoveDirect(t) ? 'Попросить перенос' : 'Перенести срок'}</button>` : '',
     taskOpen(t) && typeof openBlockForTask === 'function' ? `<button class="mk-btn sm ghost" onclick="openBlockForTask(${id})">⏳ Ждём / нужна помощь</button>` : '',
     can && taskOpen(t) ? `<button class="mk-btn sm ghost" onclick="ttModal('close',${id})">✓ Закрыть задачу</button>` : '',
     can && !taskOpen(t) ? `<button class="mk-btn sm ghost" onclick="applyTaskStatus(${id},'В работе')">Вернуть в работу</button>` : '',
@@ -7096,7 +7149,8 @@ function ttCard(id){
   return `<div class="drawer-bg" onclick="ttClose()"></div><div class="drawer tt-drawer" role="dialog" aria-label="Задача">
     <div class="mk-row"><span class="mk-sub">Задачи › ${escapeHtml(t.to)}${t.dir ? ' › ' + escapeHtml(t.dir) : ''}</span><span class="mk-sp"></span><button class="mk-chip st-gry tt-x" onclick="ttClose()" aria-label="Закрыть">✕</button></div>
     <div class="dw-t">${escapeHtml(t.text)}</div>
-    <div class="mk-row" style="flex-wrap:wrap;gap:6px">${ttChip(cx.cls, cx.l)}${t.kind === 'Проект' ? ttChip('cx-p', 'Проект') : ''}${taskOpen(t) ? ttStatusChip(t) : ''}${ttDueChip(t)}${ttChip('src', escapeHtml(t.source || 'Портал'))}</div>
+    <div class="mk-row" style="flex-wrap:wrap;gap:6px">${ttChip(cx.cls, cx.l)}${t.kind === 'Проект' ? ttChip('cx-p', 'Проект') : ''}${taskOpen(t) ? ttStatusChip(t) : ''}${ttDueChip(t)}${t.source && t.source !== 'Портал' ? ttChip('src', escapeHtml(t.source)) : ''}</div>
+    ${typeof ttReqBox === 'function' ? ttReqBox(t) : ''}
     <dl class="kv">${kv.map(function(x){ return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('')}</dl>
     ${t.desc ? `<div class="typebox"><div class="mk-sub" style="margin:0;white-space:pre-wrap">${escapeHtml(t.desc)}</div></div>` : ''}
     ${warn}
@@ -7106,6 +7160,7 @@ function ttCard(id){
     ${subForm}
     <div class="mk-row tt-acts">${acts}</div>
     ${hist}
+    ${typeof ttAttBlock === 'function' ? ttAttBlock(t) : ''}
     <div class="sec-t">Ход работы</div>
     ${commentsBlock('T' + id)}
   </div>`;
@@ -7153,7 +7208,9 @@ function ttFormHtml(){
     ${t && t.due ? `<div id="ttF_whyW" style="display:none"><label for="ttF_why">Причина переноса срока — обязательно</label><textarea class="in" id="ttF_why" rows="2" maxlength="300"></textarea></div>` : ''}
     <label for="ttF_parent">Входит в задачу (необязательно)</label><select class="in" id="ttF_parent"><option value="">Нет — самостоятельная задача</option>${parents.map(function(x){ return `<option value="${x.id}"${x.id === f.parent ? ' selected' : ''}>${escapeHtml(x.text.length > 80 ? x.text.slice(0, 78) + '…' : x.text)} · ${escapeHtml(x.to)}</option>`; }).join('')}</select>
     <div class="two"><div><label for="ttF_dir">Направление</label><input class="in" id="ttF_dir" list="ttDirs" maxlength="80" value="${fEsc(t ? t.dir || '' : (parentT ? parentT.dir || '' : ''))}" placeholder="Например: Отчётность"><datalist id="ttDirs">${dirs.map(function(d){ return '<option value="' + fEsc(d) + '">'; }).join('')}</datalist></div>
-      <div><label for="ttF_proj">Проект</label><select class="in" id="ttF_proj"><option value="">Без проекта</option>${(DATA || []).map(function(p){ return `<option value="${p.id}"${(t ? t.project : (parentT ? parentT.project : 0)) === p.id ? ' selected' : ''}>№ ${pad2(p.id)} · ${escapeHtml(String(p.title).slice(0, 48))}</option>`; }).join('')}</select></div></div>
+      <div><label for="ttF_proj">Проект (необязательно)</label><select class="in" id="ttF_proj" onchange="ttStageOpts(this.value)"><option value="">Без проекта</option>${(DATA || []).map(function(p){ return `<option value="${p.id}"${(f.project !== undefined ? f.project : (t ? t.project : (parentT ? parentT.project : 0))) === p.id ? ' selected' : ''}>№ ${pad2(p.id)} · ${escapeHtml(String(p.title).slice(0, 48))}</option>`; }).join('')}</select></div></div>
+    <div id="ttF_stageW">${typeof ttStageSelect === 'function' ? ttStageSelect(f.project !== undefined ? f.project : (t ? t.project : (parentT ? parentT.project : 0)), t ? t.stage : (parentT ? parentT.stage : 0)) : ''}</div>
+    ${t && typeof ttCanMoveDirect === 'function' && !ttCanMoveDirect(t) && t.due ? `<div class="hint">Новый срок вступит в силу после утверждения руководителем${ttApprover(t) ? ': <b>' + escapeHtml(ttApprover(t)) + '</b>' : ''}.</div>` : ''}
     <div class="hint">${t ? 'Изменения увидят исполнитель и тот, кто поставил задачу.' : 'Задача сразу появится у ответственного в колокольчике «Нужно от вас».'}</div>
     <div class="tf-err" id="ttF_err"></div>
     <div style="margin-top:16px;display:grid"><button class="mk-btn" id="ttF_go" style="justify-content:center;padding:13px" onclick="ttSubmit()">${t ? 'Сохранить' : 'Создать задачу'}</button></div></div>`;
@@ -7165,7 +7222,7 @@ function ttRefreshPick(){ const l = document.getElementById('ttPickL'); if (l) l
 function ttPick(n){ ttKeepForm(); TT.form.to = n; TT.form.co = (TT.form.co || []).filter(function(c){ return !ttSame(c, n); }); TT.form.pick = false; TT.form.q = ''; ttRerender(); ttRestoreForm(); }
 /* Перерисовка не должна стирать то, что уже набрано в форме. */
 let TT_FORM_VALS = null;
-function ttKeepForm(){ TT_FORM_VALS = {}; ['ttF_text', 'ttF_desc', 'ttF_start', 'ttF_due', 'ttF_parent', 'ttF_dir', 'ttF_proj', 'ttF_why'].forEach(function(i){ const x = document.getElementById(i); if (x) TT_FORM_VALS[i] = x.value; }); }
+function ttKeepForm(){ TT_FORM_VALS = {}; ['ttF_text', 'ttF_desc', 'ttF_start', 'ttF_due', 'ttF_parent', 'ttF_dir', 'ttF_proj', 'ttF_stage', 'ttF_why'].forEach(function(i){ const x = document.getElementById(i); if (x) TT_FORM_VALS[i] = x.value; }); }
 function ttRestoreForm(){ if (!TT_FORM_VALS) return; Object.keys(TT_FORM_VALS).forEach(function(i){ const x = document.getElementById(i); if (x) x.value = TT_FORM_VALS[i]; }); TT_FORM_VALS = null; }
 async function ttSubmit(){
   const v = function(i){ const x = document.getElementById(i); return x ? String(x.value || '').trim() : ''; };
@@ -7175,12 +7232,13 @@ async function ttSubmit(){
   if (!to){ err.textContent = 'Выберите ответственного'; return; }
   if (t && t.due && isoOfRu(t.due) !== due && v('ttF_why').length < 5){ err.textContent = 'Опишите причину переноса срока'; const w = document.getElementById('ttF_whyW'); if (w) w.style.display = 'block'; return; }
   const btn = document.getElementById('ttF_go'); btn.disabled = true; err.textContent = '';
-  const common = { ckey: CHAIR_KEY, text: text, to: to, due: due, start: v('ttF_start'), parent: v('ttF_parent'), dir: v('ttF_dir'), desc: v('ttF_desc'), project: v('ttF_proj'), co: (f.co || []).slice() };
+  const common = { ckey: CHAIR_KEY, text: text, to: to, due: due, start: v('ttF_start'), parent: v('ttF_parent'), dir: v('ttF_dir'), desc: v('ttF_desc'), project: v('ttF_proj'), stage: v('ttF_proj') ? v('ttF_stage') : '', co: (f.co || []).slice() };
   if (!t || ttCanPrio(t)) common.prio = f.prio || 'Обычно';
   const out = await pushAction(t ? Object.assign({ action: 'assignEdit', id: t.id, status: t.status, reason: v('ttF_why') }, common) : Object.assign({ action: 'assignAdd' }, common));
   if (!out || !out.task){ btn.disabled = false; const why = LAST_PUSH_ERROR || ''; err.textContent = (!why || /Failed|fetch|не ответила/i.test(why)) ? 'Не удалось сохранить. Проверьте связь и попробуйте ещё раз.' : why; return; }
   if (t){ const i = ASSIGNMENTS.findIndex(function(x){ return x.id === t.id; }); if (i >= 0) ASSIGNMENTS[i] = out.task; }
   else ASSIGNMENTS.unshift(out.task);
+  if (out.moveReq && typeof ttReqAdd === 'function') ttReqAdd(out.moveReq);
   saveCache(); TT.form = null; TT.open = out.task.id; ttRerender(); renderBottomNav(currentRootTab); schedulePull(1500);
   if (!t && !isMe(out.task.to) && typeof openTaskNotify === 'function') setTimeout(function(){ openTaskNotify(out.task); }, 320);
 }
@@ -7897,6 +7955,17 @@ Object.assign(I18N_EN, {
   'Укажите, кому выдаёте доступ': 'Say who the access is for', 'Не удалось выдать доступ': 'Could not grant access', 'Демо-версия · войдите по гостевому логину': 'Demo · sign in with your guest login', 'Открываем демо…': 'Opening the demo…',
   '1 день': '1 day', '3 дня': '3 days', '7 дней': '7 days', '14 дней': '14 days', '30 дней': '30 days',
   'Демо-режим · изменения не сохраняются': 'Demo mode · changes are not saved', 'Демо · изменения не сохраняются': 'Demo · changes not saved',
+  'Последний комментарий': 'Latest comment', 'Все проекты': 'All projects', 'Задачи по проекту': 'Tasks for this project', 'Этап проекта (необязательно)': 'Project stage (optional)', 'Весь проект': 'Whole project', 'Проект (необязательно)': 'Project (optional)',
+  'Плановый срок': 'Planned due date', 'Фактически': 'Actually', 'не закрыта': 'not closed', 'в срок': 'on time', 'Начало': 'Start',
+  'Попросить перенос': 'Request a new date', 'Попросить перенос срока': 'Request a new due date', 'Отправить на утверждение': 'Send for approval', 'Нужно ваше решение: перенос срока': 'Your decision needed: new due date', 'Запрошен перенос срока': 'New due date requested',
+  'Утвердить новый срок': 'Approve new date', 'Отклонить': 'Decline', 'Отозвать': 'Withdraw', 'Комментарий (необязательно)': 'Comment (optional)', 'Напишите, почему отклоняете': 'Say why you decline', 'Перенос срока': 'Due date change',
+  'Документы': 'Documents', '＋ Файл': '＋ File', '＋ Ссылка': '＋ Link', 'Прикрепить': 'Attach', 'Документов нет. Можно прикрепить файл до 10 МБ или ссылку.': 'No documents. You can attach a file up to 10 MB or a link.', 'ссылка': 'link', 'Название (необязательно)': 'Name (optional)',
+  'https://… ссылка на SharePoint, OneDrive или сайт': 'https://… link to SharePoint, OneDrive or a website', 'Ссылка должна начинаться с https://': 'The link must start with https://', 'Файл больше 10 МБ — прикрепите ссылку на него.': 'The file is over 10 MB — attach a link instead.', 'Не удалось загрузить файл': 'Could not upload the file', 'Не удалось открыть документ': 'Could not open the document',
+  'Уведомления на почту': 'Email notifications', 'Включены': 'On', 'Выключены': 'Off', 'Письма не отправляются.': 'No emails are sent.', 'Почта указана': 'Email filled in', 'Без почты': 'No email', 'Осталось писем на сегодня': 'Emails left today', 'Выключить': 'Turn off', 'Включить уведомления': 'Turn on notifications', 'Отправить мне тестовое письмо': 'Send me a test email', 'Письмо отправлено — проверьте Outlook.': 'Email sent — check Outlook.',
+  'Сразу — новая задача, запрос на перенос и решение по нему. Каждое утро в 8:00 — сводка за день.': 'Right away: new task, due-date request and its decision. Every morning at 8:00: a daily summary.',
+  'Письма приходят в Outlook на адреса из листа «Телефоны» (колонка «Почта») и отправляются с Google-аккаунта таблицы — не больше 100 в день. Если письма попадают в «Нежелательную почту», добавьте отправителя в доверенные.': 'Emails go to Outlook addresses from the “Телефоны” (Phones) sheet, “Почта” (Email) column, and are sent from the sheet’s Google account — up to 100 a day. If they land in Junk, mark the sender as safe.',
+  'Вопрос перенесли на заседание правления Группы 17 декабря': 'The item was moved to the Group Board meeting on 17 December',
+  'моя команда': 'my team',
   'Удалить отчёт': 'Delete report', 'Да, удалить': 'Yes, delete', 'Нет': 'No', 'Не удалено': 'Not deleted',
   'Отчёт исчезнет у всех, а все сданные по нему отчёты удалятся из таблицы. Отменить это нельзя.': 'The report will disappear for everyone, and all reports submitted under it will be deleted from the sheet. This cannot be undone.',
   'Удалить может тот, кто поставил отчёт': 'Only the person who set the report can delete it', 'Отчёт не найден, обновите портал': 'Report not found, refresh the portal',
@@ -7999,6 +8068,12 @@ I18N_RULES.push(
   [/(\d+) из них — подзадачи/g, '$1 of them are subtasks'], [/(\d+) новых, (\d+) в работе/g, '$1 new, $2 in progress'], [/(\d+) от открытых/g, '$1 of open'],
   [/закрыты, а их подзадачи ещё открыты/g, 'closed while their subtasks are still open'], [/просроченных задач: срок не переносили — причины не видны/g, 'overdue tasks with no deadline moves — reasons are not visible'],
   [/^Удалить «(.+)»\?$/, 'Delete “$1”?'],
+  [/^перенос на (\d\d\.\d\d) ждёт решения$/, 'new date $1 awaiting decision'], [/^с опозданием (\d+) (день|дня|дней)$/, '$1 d. late'], [/^раньше на (\d+) (день|дня|дней)$/, '$1 d. early'],
+  [/^выполнено (\d\d\.\d\d) · \+(\d+) (день|дня|дней)$/, 'done $1 · +$2 d.'], [/^ · изначально (\S+), переносили (\d+) (раз|раза)$/, ' · originally $1, moved $2 times'], [/^(\d+) открыто · (\d+) всего$/, '$1 open · $2 total'],
+  [/^Ждёт решения: $/, 'Awaiting decision: '], [/^\. До решения действует срок (\S+)\.$/, '. Until then the due date stays $1.'], [/^ · просит (.+) · (.+)$/, ' · requested by $1 · $2'],
+  [/^(.+) просит перенести срок: «(.+)»$/, '$1 asks to move the due date: “$2”'], [/^Загружаем «(.+)»…$/, 'Uploading “$1”…'], [/^Открываем «(.+)»…$/, 'Opening “$1”…'], [/^Удалить «(.+)»\?$/, 'Delete “$1”?'],
+  [/^Запрос отправлен: (.+)$/, 'Request sent: $1'], [/^Новый срок вступит в силу после утверждения руководителем/, 'The new date takes effect after approval by the manager'], [/^Срок изменится после утверждения руководителем/, 'The date changes after approval by the manager'],
+  [/^ › этап (\d+)$/, ' › stage $1'], [/^ · этап (\d+)\. /, ' · stage $1. '], [/^Этап (\d+)\. /, 'Stage $1. '], [/^Уже есть запрос на (\S+) — новый запрос его заменит\.$/, 'There is already a request for $1 — a new one replaces it.'],
   [/^(.+) · (\d+) (вход|входа|входов)$/, function(m, w, n){ return w + ' · ' + n + (n === '1' ? ' sign-in' : ' sign-ins'); }],
   [/^(пн|вт|ср|чт|пт|сб|вс) (\d\d\.\d\d)$/, function(m, d, x){ return ({пн:'Mon',вт:'Tue',ср:'Wed',чт:'Thu',пт:'Fri',сб:'Sat',вс:'Sun'})[d] + ' ' + x; }], [/^(\d+) (день|дня|дней)$/, '$1 d.'], [/^в задаче «(.+)»$/, 'in task “$1”'],
   [/открытых задач: (\d+)/g, 'open tasks: $1'], [/^новых (\d+)$/, 'new $1'], [/^ход работы (\d+)$/, 'updates $1'], [/^переносов (\d+)$/, 'moves $1'],
@@ -8395,6 +8470,268 @@ async function repDelRule(){
   };
 })();
 
+/* ===================== Задачи: проект и этап, перенос срока через руководителя, вложения, последний комментарий =====================
+   Данные с сервера: moveReqs (запросы переноса), attachments (вложения). Решения принимает Код.gs; здесь — показ и действия. */
+let MOVE_REQS = [], ATTS = [];
+(function(){
+  const oA = applyPulled;
+  applyPulled = function(data){
+    try{ MOVE_REQS = Array.isArray(data && data.moveReqs) ? data.moveReqs : []; ATTS = Array.isArray(data && data.attachments) ? data.attachments : []; }catch(e){}
+    return oA.apply(this, arguments);
+  };
+})();
+function ttDateOf(s){ return s ? parseRuDate(String(s)) : null; }
+
+/* ---------- проект и этап */
+function ttStageOf(t){
+  if (!t || !t.project || !t.stage) return null;
+  const p = (DATA || []).find(function(x){ return x.id === t.project; }); if (!p) return null;
+  const i = p.subtasks.findIndex(function(s){ return s.row === t.stage; });
+  return i >= 0 ? { p: p, i: i, s: p.subtasks[i] } : null;
+}
+function ttGoStage(id){ const st = ttStageOf(ttById(id)); if (!st) return; TT.open = 0; openProjectStage(st.p.id, st.i); }
+function ttStageSelect(pid, cur){
+  pid = parseInt(pid, 10) || 0;
+  const p = pid ? (DATA || []).find(function(x){ return x.id === pid; }) : null;
+  if (!p || !p.subtasks.length) return '';
+  return `<label for="ttF_stage">Этап проекта (необязательно)</label><select class="in" id="ttF_stage"><option value="">Весь проект</option>${p.subtasks.map(function(s, i){
+    return `<option value="${s.row || ''}"${s.row && s.row === cur ? ' selected' : ''}>${i + 1}. ${escapeHtml(String(s.name).slice(0, 70))}${STATUS_DONE.includes(s.status) ? ' · завершён' : ''}</option>`; }).join('')}</select>`;
+}
+function ttStageOpts(pid){ if (TT.form) TT.form.project = parseInt(pid, 10) || 0; const w = document.getElementById('ttF_stageW'); if (w) w.innerHTML = ttStageSelect(pid, 0); }
+function ttProjLabel(t){
+  if (!t.project) return '';
+  const p = (DATA || []).find(function(x){ return x.id === t.project; }); if (!p) return '';
+  const st = ttStageOf(t);
+  return '<em class="tt-pj">№ ' + pad2(p.id) + ' · ' + escapeHtml(cut(p.title, 34)) + (st ? ' › этап ' + (st.i + 1) : '') + '</em>';
+}
+/* Фильтр по проекту в разделе «Задачи» */
+TT.proj = parseInt(ttLs('tt_proj', '0'), 10) || 0;
+function ttSetProj(v){ TT.proj = parseInt(v, 10) || 0; ttLsSet('tt_proj', String(TT.proj)); ttRerender(); }
+(function(){
+  const oR = ttRows;
+  ttRows = function(){ const rows = oR.apply(this, arguments); return TT.proj ? rows.filter(function(t){ return t.project === TT.proj; }) : rows; };
+  const oT = ttRender;
+  ttRender = function(){
+    oT.apply(this, arguments);
+    const used = {}; ASSIGNMENTS.forEach(function(t){ if (t.project && t.status !== 'Отменена') used[t.project] = (used[t.project] || 0) + 1; });
+    const ids = Object.keys(used).map(Number).filter(function(id){ return (DATA || []).some(function(p){ return p.id === id; }); }).sort(function(a, b){ return a - b; });
+    const fc = document.querySelector('.tt .fchips'); if (!fc || (!ids.length && !TT.proj)) return;
+    const sel = document.createElement('select'); sel.className = 'tt-pjsel'; sel.setAttribute('aria-label', 'Проект');
+    sel.innerHTML = '<option value="0">Все проекты</option>' + ids.map(function(id){ const p = DATA.find(function(x){ return x.id === id; }); return '<option value="' + id + '"' + (id === TT.proj ? ' selected' : '') + '>№ ' + pad2(id) + ' · ' + escapeHtml(cut(p.title, 40)) + ' · ' + used[id] + '</option>'; }).join('');
+    sel.onchange = function(){ ttSetProj(this.value); };
+    fc.appendChild(sel);
+  };
+})();
+/* Страница проекта: блок «Задачи по проекту» */
+(function(){
+  if (typeof renderDetail !== 'function') return;
+  const oD = renderDetail;
+  renderDetail = function(project){
+    const r = oD.apply(this, arguments);
+    try{
+      const list = ASSIGNMENTS.filter(function(t){ return t.project === project.id && t.status !== 'Отменена'; }).sort(ttByLate);
+      const host = document.getElementById('view-main'); if (!host || !list.length) return r;
+      const box = document.createElement('div'); box.className = 'pj-tasks mk tt';
+      box.innerHTML = `<div class="pj-tasks-h"><b>Задачи по проекту</b><span>${list.filter(taskOpen).length} открыто · ${list.length} всего</span></div>` +
+        list.map(function(t){ const st = ttStageOf(t); return `<div class="li" onclick="ttGoTaskFromProject(${t.id})" role="button"><span class="ck${taskOpen(t) ? '' : ' done'}"></span><div class="t"><b>${escapeHtml(t.text)}</b><span>${escapeHtml(t.to)}${st ? ' · этап ' + (st.i + 1) + '. ' + escapeHtml(cut(st.s.name, 50)) : ''}</span></div>${ttDueChip(t)}</div>`; }).join('');
+      const g = document.getElementById('tabGantt'); if (g && g.parentNode) g.parentNode.insertBefore(box, g.nextSibling); else host.appendChild(box);
+    }catch(e){}
+    return r;
+  };
+})();
+function ttGoTaskFromProject(id){ if (typeof ttGoTask === 'function') ttGoTask(id); else { navigateTo('#/tab/tasks'); setTimeout(function(){ ttOpen(id); }, 60); } }
+
+/* ---------- последний комментарий вместо «Портал» */
+function ttLastCmt(t){
+  const list = (COMMENTS || []).filter(function(c){ return String(c.target) === 'T' + t.id; });
+  if (!list.length) return '<span class="tt-lc mu">—</span>';
+  const c = list.reduce(function(a, b){ return String(b.at || '') > String(a.at || '') ? b : a; });
+  return `<span class="tt-lc" title="${fEsc(shortAuthor(c.author) + ': ' + c.text)}"><b>${escapeHtml(shortAuthor(c.author))}:</b> ${escapeHtml(cut(c.text, 70))}<i>${escapeHtml(fmtWhen(c.at))}</i></span>`;
+}
+
+/* ---------- плановый и фактический срок */
+function ttFactHtml(t){
+  if (taskOpen(t)) return '<span class="mk-sub">не закрыта</span>';
+  if (t.status !== 'Выполнена') return escapeHtml(t.status);
+  const d = ttDateOf(t.done), p = ttDateOf(t.due);
+  if (!d) return 'выполнена';
+  if (!p) return escapeHtml(t.done);
+  const n = daysBetween(d, p);
+  return escapeHtml(t.done) + ' ' + (n > 0 ? ttChip('st-red', 'с опозданием ' + n + ' ' + dWord(n)) : (n < 0 ? ttChip('st-grn', 'раньше на ' + (-n) + ' ' + dWord(-n)) : ttChip('st-grn', 'в срок')));
+}
+(function(){
+  const oC = ttDueChip;
+  ttDueChip = function(t){
+    if (t && t.status === 'Выполнена' && t.done && t.due){
+      const d = ttDateOf(t.done), p = ttDateOf(t.due), n = d && p ? daysBetween(d, p) : 0;
+      if (n > 0) return ttChip('st-amb', 'выполнено ' + escapeHtml(t.done.slice(0, 5)) + ' · +' + n + ' ' + dWord(n));
+    }
+    return oC.apply(this, arguments);
+  };
+})();
+
+/* ---------- перенос срока через руководителя */
+function ttManagerOf(name){
+  if (isMe(name)) return (MY_USER && MY_USER.manager) || '';
+  const m = (TT_TEAM || []).find(function(x){ return ttSame(x.name, name); });
+  return m ? m.manager || '' : '';
+}
+function ttApprover(t){ return ttManagerOf(t.to); }
+function ttChainHasMe(name){
+  let cur = name, guard = 0;
+  while (cur && guard++ < 12){ const m = ttManagerOf(cur); if (!m) return false; if (isMe(m)) return true; cur = m; }
+  return false;
+}
+function ttCanMoveDirect(t){
+  if (!t) return false;
+  if (myRole() === 'admin' || (taskAdmin() && !TT_HIER)) return true;
+  if (!ttApprover(t)) return isMe(t.to) || isMe(t.from);
+  return ttChainHasMe(t.to) || ttIsReport(t.to);
+}
+function ttReqOf(id){ return MOVE_REQS.filter(function(q){ return q.task === id && q.status === 'Ожидает'; })[0] || null; }
+function ttReqAdd(q){ MOVE_REQS = MOVE_REQS.filter(function(x){ return !(x.task === q.task && x.status === 'Ожидает'); }); MOVE_REQS.push(q); }
+function ttReqLabel(t){ const q = ttReqOf(t.id); return q ? '<em class="tt-wait">перенос на ' + escapeHtml(q.to.slice(0, 5)) + ' ждёт решения</em>' : ''; }
+function ttReqBox(t){
+  const q = ttReqOf(t.id); if (!q) return '';
+  const mine = isMe(q.by), can = ttCanMoveDirect(t) && !mine;
+  return `<div class="tt-req${can ? ' act' : ''}"><div class="tt-req-h">${can ? 'Нужно ваше решение: перенос срока' : 'Запрошен перенос срока'}</div>
+    <div class="tt-req-b"><b>${escapeHtml(q.from)} → ${escapeHtml(q.to)}</b> · просит ${escapeHtml(q.by)} · ${escapeHtml(fmtWhen(q.created))}<br>${escapeHtml(q.reason)}</div>
+    ${can ? `<textarea class="in" id="ttReqNote" rows="2" maxlength="300" placeholder="Комментарий (необязательно)"></textarea>
+      <div class="mk-row" style="margin-top:8px;gap:8px"><span class="tf-err" id="ttReqErr" style="margin:0"></span><span class="mk-sp"></span><button class="mk-btn sm ghost" onclick="ttDecide(${q.id},false,this)">Отклонить</button><button class="mk-btn sm" onclick="ttDecide(${q.id},true,this)">Утвердить новый срок</button></div>`
+      : `<div class="mk-row" style="margin-top:6px"><span class="mk-sub" style="margin:0">Ждёт решения: <b>${escapeHtml(q.approver)}</b>. До решения действует срок ${escapeHtml(q.from)}.</span><span class="mk-sp"></span>${mine ? `<button class="mk-btn sm ghost" onclick="ttReqCancel(${q.id},this)">Отозвать</button>` : ''}</div>`}
+  </div>`;
+}
+async function ttDecide(id, ok, btn){
+  const note = (document.getElementById('ttReqNote') || {}).value || '', err = document.getElementById('ttReqErr');
+  if (!ok && note.trim().length < 3){ if (err) err.textContent = 'Напишите, почему отклоняете'; const n = document.getElementById('ttReqNote'); if (n) n.focus(); return; }
+  btn.disabled = true;
+  const out = await pushAction({ action: 'moveDecide', id: id, ok: ok, note: note.trim() });
+  btn.disabled = false;
+  if (!out){ if (err) err.textContent = LAST_PUSH_ERROR || 'Не сохранено'; return; }
+  MOVE_REQS = MOVE_REQS.map(function(q){ return q.id === id ? out.req : q; });
+  if (out.task) ttPutTask(out.task);
+  saveCache(); ttRerender(); rerenderCurrent(); if (typeof nfRefresh === 'function') nfRefresh(); schedulePull(1200);
+}
+async function ttReqCancel(id, btn){
+  btn.disabled = true;
+  const out = await pushAction({ action: 'moveCancel', id: id });
+  btn.disabled = false; if (!out){ alert(LAST_PUSH_ERROR || 'Не сохранено'); return; }
+  MOVE_REQS = MOVE_REQS.filter(function(q){ return q.id !== id; }); ttRerender(); rerenderCurrent();
+}
+/* Окно переноса: руководитель переносит сразу, остальные отправляют запрос. */
+openTaskMove = function(id){
+  const t = ASSIGNMENTS.find(function(x){ return x.id === id; }); if (!t) return;
+  const direct = ttCanMoveDirect(t), ap = ttApprover(t), q = ttReqOf(id);
+  showSheet(direct ? 'Перенести срок' : 'Попросить перенос срока', t.text.length > 90 ? t.text.slice(0, 87) + '…' : t.text,
+    `<div class="tf">
+      <div class="tk-mv-now"><span>План <b>${escapeHtml(t.plan || t.due)}</b></span><span>Сейчас <b>${escapeHtml(t.due)}</b></span>${(t.moves || []).length ? `<span>Переносов <b>${t.moves.length}</b></span>` : ''}</div>
+      ${q ? `<p class="tf-note">Уже есть запрос на ${escapeHtml(q.to)} — новый запрос его заменит.</p>` : ''}
+      <label for="tmDue">Новый срок</label><input type="date" id="tmDue" value="${fEsc(isoOfRu(t.due))}">
+      <label for="tmWhy">Причина переноса</label>
+      <textarea id="tmWhy" rows="3" maxlength="300" placeholder="Например: ждём данные от бухгалтерии, обещали к 1 декабря"></textarea>
+      <p class="tf-note">${direct ? 'Причина обязательна. Она сохранится в истории задачи, первый срок останется в колонке «План».' : 'Срок изменится после утверждения руководителем' + (ap ? ': <b>' + escapeHtml(ap) + '</b>' : '') + '. Он получит уведомление; до решения действует текущий срок.'}</p>
+      <div class="tf-err" id="tmErr"></div>
+      <button class="tf-go" id="tmGo" onclick="submitTaskMove(${id})">${direct ? 'Перенести' : 'Отправить на утверждение'}</button>
+    </div>`);
+};
+submitTaskMove = async function(id){
+  const t = ASSIGNMENTS.find(function(x){ return x.id === id; }); if (!t) return;
+  const due = String(document.getElementById('tmDue').value || ''), why = String(document.getElementById('tmWhy').value || '').trim();
+  const err = document.getElementById('tmErr');
+  if (!due){ err.textContent = 'Выберите новый срок'; return; }
+  if (isoOfRu(t.due) === due){ err.textContent = 'Новый срок совпадает с текущим'; return; }
+  if (why.length < 5){ err.textContent = 'Опишите причину переноса'; document.getElementById('tmWhy').focus(); return; }
+  const btn = document.getElementById('tmGo'); btn.disabled = true; err.textContent = '';
+  const out = await pushAction({ action: 'assignDue', id: id, due: due, reason: why });
+  if (!out || !out.task){ btn.disabled = false; const w = LAST_PUSH_ERROR || ''; err.textContent = (!w || /Failed|fetch|не ответила/i.test(w)) ? 'Не удалось сохранить. Проверьте связь и попробуйте ещё раз.' : w; return; }
+  const i = ASSIGNMENTS.findIndex(function(x){ return x.id === id; }); if (i >= 0) ASSIGNMENTS[i] = out.task;
+  if (out.moveReq) ttReqAdd(out.moveReq);
+  saveCache(); closeMailSheet(); rerenderCurrent(); renderBottomNav(currentRootTab); schedulePull(1200);
+  if (out.moveReq && typeof syncBadge === 'function'){ syncBadge('Запрос отправлен: ' + out.moveReq.approver); if (typeof syncHide === 'function') syncHide(2600); }
+};
+/* Колокольчик: запросы переноса, которые ждут моего решения */
+(function(){
+  if (typeof nfItems !== 'function') return;
+  const oN = nfItems;
+  nfItems = function(){
+    const out = oN.apply(this, arguments);
+    MOVE_REQS.forEach(function(q){
+      if (q.status !== 'Ожидает' || isMe(q.by)) return;
+      const t = ttById(q.task); if (!t || !ttCanMoveDirect(t)) return;
+      out.unshift({ ord: 0, cls: 'ap', lab: 'Перенос срока', title: q.by + ' просит перенести срок: «' + cut(t.text, 80) + '»', sub: q.from + ' → ' + q.to + ' · ' + cut(q.reason, 70), go: 'nfGoTask(' + t.id + ')' });
+    });
+    return out;
+  };
+})();
+
+/* ---------- вложения: файл до 10 МБ или ссылка */
+const ATT_MAX = 10 * 1024 * 1024;
+function ttAttOf(id){ return ATTS.filter(function(a){ return a.task === id; }); }
+function ttAttSize(n){ return !n ? '' : (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' КБ' : (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' МБ'); }
+function ttAttIcon(a){
+  if (a.kind === 'link') return '🔗';
+  const e = String(a.name).split('.').pop().toLowerCase();
+  return { pdf: '📕', doc: '📘', docx: '📘', xls: '📗', xlsx: '📗', csv: '📗', ppt: '📙', pptx: '📙', png: '🖼', jpg: '🖼', jpeg: '🖼', zip: '🗜' }[e] || '📄';
+}
+function ttAttBlock(t){
+  const list = ttAttOf(t.id), canAdd = true;
+  const rows = list.map(function(a){
+    const canDel = isMe(a.by) || ttCanManage(t);
+    return `<div class="att-r"><span class="att-i">${ttAttIcon(a)}</span><a class="att-n" onclick="ttAttOpen(${a.id})" role="button">${escapeHtml(a.name)}</a><span class="att-m">${[a.kind === 'link' ? 'ссылка' : ttAttSize(a.size), shortAuthor(a.by), a.at ? fmtWhen(a.at) : ''].filter(Boolean).map(escapeHtml).join(' · ')}</span>${canDel ? `<button class="att-x" onclick="ttAttDel(${a.id},this)" aria-label="Удалить">✕</button>` : ''}</div>`;
+  }).join('');
+  const form = TT.attForm === t.id ? `<div class="att-f"><input class="in" id="ttAttUrl" placeholder="https://… ссылка на SharePoint, OneDrive или сайт"><input class="in" id="ttAttName" maxlength="160" placeholder="Название (необязательно)">
+      <div class="mk-row" style="gap:8px;margin-top:8px"><span class="tf-err" id="ttAttErr" style="margin:0"></span><span class="mk-sp"></span><button class="mk-btn sm ghost" onclick="TT.attForm=0;ttRerender()">Отмена</button><button class="mk-btn sm" onclick="ttAttLink(${t.id},this)">Прикрепить</button></div></div>` : '';
+  return `<div class="sec-t">Документы · ${list.length}<span class="mk-sp"></span>${canAdd ? `<label class="mk-btn sm ghost att-up">＋ Файл<input type="file" onchange="ttAttFile(${t.id},this)" hidden></label><button class="mk-btn sm ghost" onclick="TT.attForm=${t.id};ttRerender();setTimeout(function(){var i=document.getElementById('ttAttUrl');if(i)i.focus();},30)">＋ Ссылка</button>` : ''}</div>
+    <div id="ttAttSt" class="att-st"></div>
+    ${rows ? `<div class="att-l">${rows}</div>` : (form ? '' : '<div class="mk-sub">Документов нет. Можно прикрепить файл до 10 МБ или ссылку.</div>')}${form}`;
+}
+function ttAttFile(id, input){
+  const f = input.files && input.files[0]; if (!f) return;
+  const st = document.getElementById('ttAttSt');
+  if (f.size > ATT_MAX){ if (st) st.textContent = 'Файл больше 10 МБ — прикрепите ссылку на него.'; input.value = ''; return; }
+  if (st) st.textContent = 'Загружаем «' + f.name + '»…';
+  const rd = new FileReader();
+  rd.onload = async function(){
+    const data = String(rd.result).split(',')[1] || '';
+    const out = await pushAction({ action: 'attAdd', task: id, name: f.name, mime: f.type || 'application/octet-stream', data: data });
+    input.value = '';
+    if (!out || !out.att){ const s2 = document.getElementById('ttAttSt'); if (s2) s2.textContent = LAST_PUSH_ERROR || 'Не удалось загрузить файл'; return; }
+    ATTS.push(out.att); saveCache(); ttRerender();
+  };
+  rd.onerror = function(){ if (st) st.textContent = 'Не удалось прочитать файл'; };
+  rd.readAsDataURL(f);
+}
+async function ttAttLink(id, btn){
+  const url = String((document.getElementById('ttAttUrl') || {}).value || '').trim(), name = String((document.getElementById('ttAttName') || {}).value || '').trim(), err = document.getElementById('ttAttErr');
+  if (!/^https:\/\/\S+$/i.test(url)){ err.textContent = 'Ссылка должна начинаться с https://'; return; }
+  btn.disabled = true;
+  const out = await pushAction({ action: 'attAdd', task: id, url: url, name: name });
+  btn.disabled = false;
+  if (!out || !out.att){ err.textContent = LAST_PUSH_ERROR || 'Не сохранено'; return; }
+  ATTS.push(out.att); TT.attForm = 0; saveCache(); ttRerender();
+}
+async function ttAttOpen(aid){
+  const a = ATTS.find(function(x){ return x.id === aid; }); if (!a) return;
+  if (a.kind === 'link'){ if (/^https:\/\//i.test(a.url)) window.open(a.url, '_blank', 'noopener'); return; }
+  const st = document.getElementById('ttAttSt'); if (st) st.textContent = 'Открываем «' + a.name + '»…';
+  const out = await pushAction({ action: 'attGet', id: aid });
+  if (!out || !out.data){ if (st) st.textContent = LAST_PUSH_ERROR || 'Не удалось открыть документ'; return; }
+  if (st) st.textContent = '';
+  const bin = atob(out.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], { type: out.mime || 'application/octet-stream' }));
+  const view = /^(application\/pdf|image\/|text\/plain)/.test(out.mime || '');
+  const ln = document.createElement('a'); ln.href = url; if (view) ln.target = '_blank'; else ln.download = a.name; ln.rel = 'noopener'; document.body.appendChild(ln); ln.click(); ln.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+}
+async function ttAttDel(aid, btn){
+  const a = ATTS.find(function(x){ return x.id === aid; }); if (!a) return;
+  if (!confirm('Удалить «' + a.name + '»?')) return;
+  btn.disabled = true;
+  const out = await pushAction({ action: 'attDel', id: aid });
+  btn.disabled = false; if (!out){ alert(LAST_PUSH_ERROR || 'Не удалось удалить'); return; }
+  ATTS = ATTS.filter(function(x){ return x.id !== aid; }); saveCache(); ttRerender();
+}
+
 /* ===== «Ещё» → Пользователи и доступ (только администратор) =====
    Таблица: имя, роль, руководитель, что видит, доступ. Нажатие на строку открывает форму,
    переключатель включает и выключает доступ сразу. Контакты и список людей — тоже только у администратора. */
@@ -8585,6 +8922,56 @@ function gsCopyOld(text){
     if (!h || !isAdminUser()) return h;
     if (!GS_STATE.loading) setTimeout(gsLoad, 0);
     return h + `<div class="settings-group" id="gsGroup">${gsInner()}</div>`;
+  };
+})();
+
+/* ===================== Уведомления на почту (только администратор) ===================== */
+let ML_STATE = { loaded: false, loading: false, err: '', info: null, msg: '' };
+function mlInner(){
+  const i = ML_STATE.info;
+  const body = ML_STATE.loading && !ML_STATE.loaded ? '<p class="t-body" style="margin:6px 0">Загрузка…</p>'
+    : (ML_STATE.err ? `<p class="t-body" style="margin:6px 0;color:var(--red)">${escapeHtml(ML_STATE.err)} <a href="#" onclick="mlLoad();return false">Повторить</a></p>`
+    : (!i ? '' : `<div class="ml-st"><span class="ua-chip ${i.on ? 'gs-on' : 'gs-off'}">${i.on ? 'Включены' : 'Выключены'}</span>
+        <span>${i.on ? 'Сразу — новая задача, запрос на перенос и решение по нему. Каждое утро в 8:00 — сводка за день' + (i.digest ? '' : ' (расписание не создано)') + '.' : 'Письма не отправляются.'}</span></div>
+      <div class="ml-row"><span>Почта указана</span><b>${i.withMail.length} из ${i.users}</b></div>
+      ${i.without.length ? `<div class="ml-row"><span>Без почты</span><b class="ml-w">${i.without.map(escapeHtml).join(', ')}</b></div>` : ''}
+      ${i.quota !== null ? `<div class="ml-row"><span>Осталось писем на сегодня</span><b>${i.quota}</b></div>` : ''}
+      <div class="ml-acts"><button class="ua-add" onclick="mlSet(${i.on ? 'false' : 'true'}, this)">${i.on ? 'Выключить' : 'Включить уведомления'}</button><button class="gs-close" onclick="mlTest(this)">Отправить мне тестовое письмо</button></div>
+      ${ML_STATE.msg ? `<p class="t-body" style="margin:8px 0 0">${escapeHtml(ML_STATE.msg)}</p>` : ''}`));
+  return `<div class="ua-top"><div class="settings-group-title t-label" style="margin:0">Уведомления на почту</div></div>
+    <div class="settings-card ua-card ml-card">${body}</div>
+    <p class="t-body ua-note">Письма приходят в Outlook на адреса из листа «Телефоны» (колонка «Почта») и отправляются с Google-аккаунта таблицы — не больше 100 в день. Если письма попадают в «Нежелательную почту», добавьте отправителя в доверенные.</p>`;
+}
+function mlRefresh(){ const g = document.getElementById('mlGroup'); if (g) g.innerHTML = mlInner(); }
+async function mlLoad(){
+  ML_STATE.loading = true; ML_STATE.err = ''; mlRefresh();
+  const out = await pushAction({ action: 'userMailInfo' });
+  ML_STATE.loading = false;
+  if (!out){ ML_STATE.err = LAST_PUSH_ERROR || 'Не удалось загрузить'; mlRefresh(); return; }
+  ML_STATE.info = out; ML_STATE.loaded = true; mlRefresh();
+}
+async function mlSet(on, btn){
+  btn.disabled = true; ML_STATE.msg = '';
+  const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+  const out = await pushAction({ action: 'userMailSet', on: on, url: base });
+  btn.disabled = false;
+  if (!out){ ML_STATE.msg = LAST_PUSH_ERROR || 'Не сохранено'; mlRefresh(); return; }
+  ML_STATE.info = out; mlRefresh();
+}
+async function mlTest(btn){
+  btn.disabled = true; ML_STATE.msg = '';
+  const out = await pushAction({ action: 'userMailTest' });
+  btn.disabled = false;
+  ML_STATE.msg = out ? 'Письмо отправлено — проверьте Outlook.' : (LAST_PUSH_ERROR || 'Письмо не отправлено');
+  mlRefresh();
+}
+(function(){
+  const o = usersGroupHtml;
+  usersGroupHtml = function(){
+    const h = o.apply(this, arguments);
+    if (!h || !isAdminUser()) return h;
+    if (!ML_STATE.loading && !ML_STATE.loaded) setTimeout(mlLoad, 0);
+    return h + `<div class="settings-group" id="mlGroup">${mlInner()}</div>`;
   };
 })();
 
