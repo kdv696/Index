@@ -2712,7 +2712,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.18-3';
+const APP_VERSION = '2026.12.18-4';
 const API_URL = 'https://demo.invalid/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -3278,7 +3278,7 @@ function commentsList(row){
         <div class="cm-head"><b>${escapeHtml(who)}</b><span>${c.pending ? 'отправляется…' : fmtWhen(c.at)}</span></div>
         <div class="cm-text">${escapeHtml(c.text)}</div>
       </div>
-      ${(c.row && !c.pending) ? `<button class="cm-del" title="Удалить" onclick="removeComment(${c.row}, this)">
+      ${(c.row && !c.pending) ? `<button class="cm-del" title="Удалить" data-hold="removeComment(${c.row}, this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
       </button>` : ''}
     </div>`;
@@ -5035,7 +5035,7 @@ ${stageCardInner(project, s, contact, true)}      </div>
       ${canEdit() ? `<div class="detail-actions">
         <button class="act" onclick="openProjectForm(${project.id})">Изменить</button>
         <button class="act" onclick="openStageForm(${project.id})">+ Этап</button>
-        <button class="act danger" onclick="askDeleteProject(${project.id})">Удалить</button>
+        <button class="act danger" data-hold="deleteProject(${project.id})">Удалить проект</button>
       </div>` : ''}
       </div>
     </div>
@@ -5435,7 +5435,7 @@ function cut(s, n){ s = String(s == null ? '' : s); return s.length > n ? s.slic
 function fEsc(v){ return escapeHtml(v == null ? '' : String(v)); }
 function isoOfRu(s){ const m = String(s || '').match(/^(\d{2})\.(\d{2})\.(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
 function gv(id){ const e = document.getElementById(id); return e ? String(e.value == null ? '' : e.value).trim() : ''; }
-function setFormErr(msg){ const e = document.getElementById('tfErr'); if (e) e.textContent = msg || ''; }
+function setFormErr(msg){ const e = document.getElementById('tfErr'); if (e) e.textContent = msg || ''; else if (msg) alert(msg); }
 function statusCode(s){ if (STATUS_MAP[s]) return s; const c = normalizeStatus(s); return (c && STATUS_MAP[c]) ? c : 'Not started'; }
 function statusOpts(){ return EDIT_STATUS_ORDER.map(function(c){ return { v: c, l: STATUS_MAP[c].label }; }); }
 
@@ -5572,7 +5572,7 @@ function openStageMenu(pid, idx){
   const p = projectById(pid); const s = p && p.subtasks[idx]; if (!s) return;
   showSheet('Этап', cut(s.name, 80),
     `<button class="ms-item" onclick="openStageForm(${pid}, ${idx})"><span class="ms-dot" style="background:var(--accent)"></span><span class="ms-body"><span class="ms-name">Изменить этап</span><span class="ms-meta">Название, сроки, статус, ответственный, заметка</span></span></button>
-     <button class="ms-item danger" onclick="askDeleteStage(${pid}, ${idx})"><span class="ms-dot" style="background:var(--red)"></span><span class="ms-body"><span class="ms-name">Удалить этап</span><span class="ms-meta">Вместе с комментариями к нему</span></span></button>`);
+     <button class="ms-item danger" data-hold="deleteStage(${pid}, ${idx})"><span class="ms-dot" style="background:var(--red)"></span><span class="ms-body"><span class="ms-name">Удалить этап</span><span class="ms-meta">Вместе с комментариями к нему</span></span></button>`);
 }
 function askDeleteStage(pid, idx){
   const p = projectById(pid); const s = p && p.subtasks[idx]; if (!s) return;
@@ -5629,7 +5629,7 @@ function openKpiForm(pid, row){
       fText('kfTarget', 'Цель', k ? k.target : '', '30 минут', 80) +
       fText('kfActual', 'Факт', k ? k.actual : '', '1 час', 80),
       'kfGo', `submitKpi(${pid}, ${k ? k.row : 0})`, 'Сохранить',
-      k ? `<button class="tf-go ghost danger-text" onclick="askDeleteKpi(${pid}, ${k.row})">Удалить показатель</button>` : ''));
+      k ? `<button class="tf-go ghost danger-text" data-hold="deleteKpi(${pid}, ${k.row})">Удалить показатель</button>` : ''));
 }
 async function submitKpi(pid, row){
   const metric = gv('kfMetric'); if (!metric){ setFormErr('Напишите название показателя'); return; }
@@ -5709,7 +5709,7 @@ function openUserForm(login){
     <label style="display:flex;gap:10px;align-items:center;margin:10px 0 0;"><input type="checkbox" id="ufActive" ${u.active ? 'checked' : ''} style="width:20px;height:20px;"> Доступ включён</label>
     <div class="tf-err" id="ufErr"></div><button class="tf-go" id="ufGo" onclick="submitUser()">${isNew ? 'Создать и показать пароль' : 'Сохранить'}</button>
     ${isNew ? '' : `<button class="ms-item" style="margin-top:12px" onclick="resetUser('${fEsc(u.login)}')"><span class="ms-dot" style="background:var(--amber)"></span><span class="ms-body"><span class="ms-name">Сбросить пароль</span><span class="ms-meta">Старый перестанет работать, появится новый</span></span></button>
-    <button class="ms-item danger" onclick="removeUser('${fEsc(u.login)}')"><span class="ms-dot" style="background:var(--red)"></span><span class="ms-body"><span class="ms-name">Удалить пользователя</span></span></button>`}</div>`);
+    <button class="ms-item danger" data-hold="removeUser('${fEsc(u.login)}')"><span class="ms-dot" style="background:var(--red)"></span><span class="ms-body"><span class="ms-name">Удалить пользователя</span></span></button>`}</div>`);
 }
 function toggleUserProjects(){ const r = document.getElementById('ufRole'), w = document.getElementById('ufProjWrap'); if (r && w) w.style.display = r.value === 'lead' ? '' : 'none'; }
 function showPasswordResult(login, pw){
@@ -5749,7 +5749,7 @@ function openPersonForm(i){
       fText('pnPhone', 'Телефон для WhatsApp', c.phone, '+7 701 123 45 67', 40) +
       fText('pnEmail', 'Почта', c.email, 'name@kazminerals.com', 120),
       'pnGo', `submitPerson(${i})`, 'Сохранить',
-      name ? `<button class="tf-go ghost danger-text" onclick="askDeletePerson(${i})">Удалить контакт</button>` : ''));
+      name ? `<button class="tf-go ghost danger-text" data-hold="deletePerson(${i})">Удалить контакт</button>` : ''));
 }
 async function submitPerson(i){
   const name = gv('pnName'); if (!name){ setFormErr('Напишите имя'); return; }
@@ -6146,7 +6146,7 @@ function openTaskStatus(id){
         <span class="ms-body"><span class="ms-name">${s}</span>${t.status === s ? '<span class="ms-meta">Текущий статус</span>' : ''}</span></button>`;
     }).join('') + ((taskAdmin() || (isLeadUser() && t.from === ME)) ? `<button class="ms-item" onclick="openTaskForm(${id})"><span class="ms-dot" style="background:var(--accent)"></span>
         <span class="ms-body"><span class="ms-name">Изменить задачу</span><span class="ms-meta">Текст, исполнитель, срок, проект</span></span></button>
-      <button class="ms-item danger" onclick="askDeleteTask(${id})"><span class="ms-dot" style="background:var(--red)"></span>
+      <button class="ms-item danger" data-hold="deleteTask(${id})"><span class="ms-dot" style="background:var(--red)"></span>
         <span class="ms-body"><span class="ms-name">Удалить задачу</span><span class="ms-meta">Совсем, без возможности вернуть</span></span></button>` : ''));
 }
 
@@ -6678,7 +6678,7 @@ function a2Changes(m){
 }
 
 /* Разделы аналитики, чтобы не листать всё подряд. «Всё» — все блоки в утверждённом порядке. */
-const A2_TABS = [['risk', 'Сроки и риски', ['a2-gantt', 'a2-rag']], ['people', 'Эффективность', ['a2-people']], ['blocks', 'Решения и блокировки', ['a2-blocks']], ['all', 'Всё', ['a2-gantt', 'a2-people', 'a2-blocks', 'a2-rag']]];
+const A2_TABS = [['risk', 'Сроки и риски', ['a2-gantt', 'a2-rag']], ['people', 'Эффективность', ['a2-people']], ['blocks', 'Решения и блокировки', ['a2-blocks']]];
 let A2_TAB = (function(){ try{ const v = localStorage.getItem('kmm_a2tab'); return A2_TABS.some(function(t){ return t[0] === v; }) ? v : 'risk'; }catch(e){ return 'risk'; } })();
 function a2SetTab(k){ A2_TAB = k; try{ localStorage.setItem('kmm_a2tab', k); }catch(e){} rerenderCurrent(); const sc = document.getElementById('appScroll'), bar = document.querySelector('.a2-tabs'); if (sc && bar){ const top = bar.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8; if (sc.scrollTop > top) sc.scrollTo({ top: top }); } }
 (function(){ const o = a2Jump; a2Jump = function(id){
@@ -7315,7 +7315,7 @@ function ttCard(id){
     can && !taskOpen(t) ? `<button class="mk-btn sm ghost" onclick="applyTaskStatus(${id},'В работе')">Вернуть в работу</button>` : '',
     can && !t.project ? `<button class="mk-btn sm ghost" onclick="ttModal('project',${id})">Сделать проектом</button>` : '',
     can ? `<button class="mk-btn sm ghost" onclick="ttEdit(${id})">✎ Изменить</button>` : '',
-    can && (isMe(t.from) || myRole() === 'admin' || ttIsReport(t.to) || (taskAdmin() && !TT_HIER)) ? `<button class="mk-btn sm ghost tt-danger" onclick="askDeleteTask(${id})">Удалить</button>` : ''
+    can && (isMe(t.from) || myRole() === 'admin' || ttIsReport(t.to) || (taskAdmin() && !TT_HIER)) ? `<button class="mk-btn sm ghost tt-danger" data-hold="deleteTask(${id})">Удалить</button>` : ''
   ].filter(Boolean).join('');
   return `<div class="drawer-bg" onclick="ttClose()"></div><div class="drawer tt-drawer" role="dialog" aria-label="Задача">
     <div class="mk-row"><span class="mk-sub">Задачи › ${escapeHtml(t.to)}${t.dir ? ' › ' + escapeHtml(t.dir) : ''}</span><span class="mk-sp"></span><button class="mk-chip st-gry tt-x" onclick="ttClose()" aria-label="Закрыть">✕</button></div>
@@ -7905,7 +7905,7 @@ function ttGoTask(id){ TT.open = id; switchRootTab('tasks'); }
 })();
 
 /* Аналитика: вкладка «Задачи». */
-A2_TABS.splice(A2_TABS.length - 1, 0, ['tasks', 'Задачи', []]);
+A2_TABS.push(['tasks', 'Задачи', []]);
 try{ if (localStorage.getItem('kmm_a2tab') === 'tasks') A2_TAB = 'tasks'; }catch(e){}
 (function(){
   const o = a2Html;
@@ -8631,7 +8631,7 @@ function repFormHtml(){
     ${r ? `<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="rfAct" ${r.active ? 'checked' : ''} style="width:20px;height:20px"> Отчёт действует (выключите, чтобы остановить)</label>` : ''}
     <div class="tf-err" id="rfErr"></div>
     ${r && f.del ? `<div class="rp-del" role="alert"><b>Удалить «${escapeHtml(r.title)}»?</b><span>Отчёт исчезнет у всех, а все сданные по нему отчёты удалятся из таблицы. Отменить это нельзя.</span><div class="mk-row" style="gap:8px;margin-top:10px"><button class="mk-btn sm rp-del-go" id="rfDelGo" onclick="repDelRule()">Да, удалить</button><button class="mk-btn sm ghost" onclick="repKeep();REP.form.del=false;ttRerender();repRestore()">Нет</button></div></div>` : ''}
-    <div class="mk-row" style="margin-top:16px;gap:8px">${r && !f.del ? `<button class="mk-btn ghost tt-danger" onclick="repKeep();REP.form.del=true;ttRerender();repRestore()">Удалить отчёт</button>` : ''}<span class="mk-sp"></span><button class="mk-btn ghost" onclick="REP.form=null;ttRerender()">Отмена</button><button class="mk-btn" id="rfGo" onclick="repSaveRule()">${r ? 'Сохранить' : 'Запустить отчёт'}</button></div></div>`;
+    <div class="mk-row" style="margin-top:16px;gap:8px">${r && !f.del ? `<button class="mk-btn ghost tt-danger" id="rfDelGo" data-hold="repKeep();repDelRule()">Удалить отчёт</button>` : ''}<span class="mk-sp"></span><button class="mk-btn ghost" onclick="REP.form=null;ttRerender()">Отмена</button><button class="mk-btn" id="rfGo" onclick="repSaveRule()">${r ? 'Сохранить' : 'Запустить отчёт'}</button></div></div>`;
 }
 async function repSaveRule(){
   const f = REP.form, v = function(i){ const x = document.getElementById(i); return x ? String(x.value || '').trim() : ''; }, err = document.getElementById('rfErr');
@@ -8902,7 +8902,7 @@ function ttAttBlock(t){
   const list = ttAttOf(t.id), canAdd = true;
   const rows = list.map(function(a){
     const canDel = isMe(a.by) || ttCanManage(t);
-    return `<div class="att-r"><span class="att-i">${ttAttIcon(a)}</span><a class="att-n" onclick="ttAttOpen(${a.id})" role="button">${escapeHtml(a.name)}</a><span class="att-m">${[a.kind === 'link' ? 'ссылка' : ttAttSize(a.size), shortAuthor(a.by), a.at ? fmtWhen(a.at) : ''].filter(Boolean).map(escapeHtml).join(' · ')}</span>${canDel ? `<button class="att-x" onclick="ttAttDel(${a.id},this)" aria-label="Удалить">✕</button>` : ''}</div>`;
+    return `<div class="att-r"><span class="att-i">${ttAttIcon(a)}</span><a class="att-n" onclick="ttAttOpen(${a.id})" role="button">${escapeHtml(a.name)}</a><span class="att-m">${[a.kind === 'link' ? 'ссылка' : ttAttSize(a.size), shortAuthor(a.by), a.at ? fmtWhen(a.at) : ''].filter(Boolean).map(escapeHtml).join(' · ')}</span>${canDel ? `<button class="att-x" data-hold="ttAttDel(${a.id},this)" aria-label="Удалить">✕</button>` : ''}</div>`;
   }).join('');
   const form = TT.attForm === t.id ? `<div class="att-f"><input class="in" id="ttAttUrl" placeholder="https://… ссылка на SharePoint, OneDrive или сайт"><input class="in" id="ttAttName" maxlength="160" placeholder="Название (необязательно)">
       <div class="mk-row" style="gap:8px;margin-top:8px"><span class="tf-err" id="ttAttErr" style="margin:0"></span><span class="mk-sp"></span><button class="mk-btn sm ghost" onclick="TT.attForm=0;ttRerender()">Отмена</button><button class="mk-btn sm" onclick="ttAttLink(${t.id},this)">Прикрепить</button></div></div>` : '';
@@ -9301,7 +9301,7 @@ function gsInner(){
       <div class="ua-c"><span class="ua-k">До</span>${escapeHtml(g.until || '—')}</div>
       <div class="ua-c gs-last"><span class="ua-k">Последний вход</span>${g.count ? gsWhen(g.last) + ' · ' + g.count + ' ' + a2Plural(g.count, 'вход', 'входа', 'входов') : 'ещё не входил'}</div>
       <div class="ua-c">${gsStatusChip(g)}</div>
-      <div class="ua-c ua-act gs-acts">${live ? `<button class="gs-close" onclick="gsClose('${fEsc(g.login)}', this)">Закрыть</button>` : ''}<button class="gs-close gs-del" onclick="gsDelete('${fEsc(g.login)}', this)" title="Удалить доступ из списка" aria-label="Удалить доступ">Удалить</button></div>
+      <div class="ua-c ua-act gs-acts">${live ? `<button class="gs-close" onclick="gsClose('${fEsc(g.login)}', this)">Закрыть</button>` : ''}<button class="gs-close gs-del" data-hold="gsDelete('${fEsc(g.login)}', this)" title="Удалить доступ из списка" aria-label="Удалить доступ">Удалить</button></div>
     </div>`;
   }).join('');
   const body = GS_STATE.loading && !GS_STATE.loaded ? '<p class="t-body" style="margin:6px 0">Загрузка…</p>'
@@ -9685,8 +9685,8 @@ try{ if (/^#\/project\/\d+$/.test(location.hash)) route(); }catch(e){}
 .tt .tp-ppl span.all{padding-left:10px}
 .tt .tp-ppl span.on{background:var(--heading); border-color:var(--heading); color:#fff}
 .tt .tp-ppl .tp-av{width:20px; height:20px; font-size:9px}
-.tt .tp-l{flex:1; overflow:auto; padding:4px 10px 14px; border-top:1px solid var(--border)}
-.tt .tp-g{display:flex; align-items:center; gap:10px; padding:12px 8px 6px; position:sticky; top:0; background:var(--card-bg); z-index:1}
+.tt .tp-l{flex:1; overflow:auto; padding:0 10px 14px; border-top:1px solid var(--border)}
+.tt .tp-g{display:flex; align-items:center; gap:10px; padding:12px 8px 8px; margin:0 -10px; padding-left:18px; padding-right:18px; position:sticky; top:0; background:var(--card-bg); z-index:2; box-shadow:0 1px 0 var(--border)}
 .tt .tp-g b{font-size:13.5px; color:var(--ink)}
 .tt .tp-g i{font-style:normal; font-size:12px; color:var(--ink-2)}
 .tt .tp-av{flex:none; width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font:700 10.5px var(--f-body)}
@@ -9827,5 +9827,49 @@ function ttPjPick(){
 .tt .grp-clb .tk-r:not(.head){opacity:.72} .tt .grp-clb .tk-r:not(.head) .tk-n b{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
 [data-theme="dark"] .tt .grp-clb .tk-r:not(.head) .tk-n b{text-decoration-color:rgba(255,255,255,.3)}
 .tt .grp-none{padding:14px 18px;color:var(--ink-3,#777);font-size:13.5px}
-</style></body>
+</style><style>
+/* Удаление удержанием: нажал и держишь — кнопка заполняется красным и удаляет. Коротко нажал — подсказка. */
+[data-hold]{position:relative; overflow:hidden; isolation:isolate; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+[data-hold]::before{content:''; position:absolute; inset:0; z-index:-1; background:rgba(200,40,40,.9); transform:scaleX(var(--hp,0)); transform-origin:left center; border-radius:inherit; pointer-events:none}
+[data-hold].holding::before{transition:transform var(--hd,1.1s) linear; transform:scaleX(1)}
+[data-hold].holding, [data-hold].holding *{color:#fff !important}
+[data-hold].held{animation:holdPop .25s ease}
+@keyframes holdPop{50%{transform:scale(.96)}}
+.hold-tip{position:fixed; z-index:5000; transform:translate(-50%,-100%); margin-top:-10px; padding:6px 10px; border-radius:8px; background:#1b2a3a; color:#fff; font:600 12.5px var(--f-body,system-ui); white-space:nowrap; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.25); animation:holdTip 1.6s ease forwards}
+@keyframes holdTip{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){ [data-hold].holding::before{transition-timing-function:steps(4)} }
+</style>
+<script>
+(function(){
+  const DUR = 1100; let cur = null;
+  const tip = function(b){
+    const r = b.getBoundingClientRect(), t = document.createElement('div'); t.className = 'hold-tip';
+    t.textContent = (typeof LANG !== 'undefined' && LANG === 'en') ? 'Hold to delete' : 'Удерживайте, чтобы удалить';
+    t.style.left = Math.min(window.innerWidth - 90, Math.max(90, r.left + r.width / 2)) + 'px'; t.style.top = r.top + 'px';
+    document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 1700);
+  };
+  const stop = function(fire){
+    if (!cur) return; const c = cur; cur = null; clearTimeout(c.tm);
+    c.b.classList.remove('holding');
+    if (!fire){ if (Date.now() - c.t0 < 350) tip(c.b); return; }
+    c.b.classList.add('held'); setTimeout(function(){ c.b.classList.remove('held'); }, 300);
+    if (navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
+    const oc = window.confirm; window.confirm = function(){ return true; };   /* удержание и есть подтверждение */
+    try{ (new Function(c.b.getAttribute('data-hold'))).call(c.b); }catch(e){ console.error(e); }
+    finally{ window.confirm = oc; }
+  };
+  const start = function(b){
+    if (cur || b.disabled) return;
+    b.style.setProperty('--hd', DUR + 'ms'); void b.offsetWidth; b.classList.add('holding');
+    cur = { b: b, t0: Date.now(), tm: setTimeout(function(){ stop(true); }, DUR) };
+  };
+  document.addEventListener('pointerdown', function(e){ const b = e.target.closest && e.target.closest('[data-hold]'); if (!b || e.button > 0) return; e.preventDefault(); e.stopPropagation(); start(b); }, true);
+  ['pointerup', 'pointercancel'].forEach(function(ev){ document.addEventListener(ev, function(){ stop(false); }, true); });
+  document.addEventListener('pointerout', function(e){ if (cur && e.target === cur.b && !cur.b.contains(e.relatedTarget)) stop(false); }, true);
+  document.addEventListener('click', function(e){ const b = e.target.closest && e.target.closest('[data-hold]'); if (b){ e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', function(e){ if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); }, true);
+  document.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && !e.repeat){ const b = e.target.closest && e.target.closest('[data-hold]'); if (b){ e.preventDefault(); start(b); } } }, true);
+  document.addEventListener('keyup', function(e){ if (e.key === 'Enter' || e.key === ' ') stop(false); }, true);
+})();
+</script></body>
 </html>
