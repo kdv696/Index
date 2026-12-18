@@ -7953,7 +7953,7 @@ Object.assign(I18N_EN, {
   'Сделать проектом': 'Make it a project', 'Подзадач нет. Можно разбить задачу на шаги.': 'No subtasks. You can split the task into steps.',
   'Ход работы': 'Progress notes', 'Напишите, что нужно сделать': 'Describe what needs to be done', 'Начните вводить имя': 'Start typing a name', 'Изменить задачу': 'Edit task', 'Новая задача': 'New task',
   'Название': 'Title', 'Описание (необязательно)': 'Description (optional)', 'Подробности, ссылки, договорённости': 'Details, links, agreements', 'Причина переноса срока — обязательно': 'Reason for moving the deadline — required',
-  'Входит в задачу (необязательно)': 'Part of a task (optional)', 'Входит в задачу': 'Part of a task', 'Привязать задачу к проекту': 'Link a task to the project', 'Выберите задачу…': 'Choose a task…', 'Поиск: задача, человек или проект': 'Search: task, person or project', 'Ничего не найдено. Попробуйте другое слово или имя.': 'Nothing found. Try another word or name.', ' · подзадачи показаны под своей задачей': ' · subtasks are shown under their task', 'подзадача': 'subtask', 'подзадачи': 'subtasks', 'подзадач': 'subtasks', 'Нет — самостоятельная задача': 'No — standalone task', 'Например: Отчётность': 'E.g.: Reporting', 'Без проекта': 'No project',
+  'Входит в задачу (необязательно)': 'Part of a task (optional)', 'Входит в задачу': 'Part of a task', 'Привязать задачу к проекту': 'Link a task to the project', 'Выберите задачу…': 'Choose a task…', 'Поиск: задача, человек или проект': 'Search: task, person or project', 'Ничего не найдено. Попробуйте другое слово или имя.': 'Nothing found. Try another word or name.', ' · задача видна у главного исполнителя и у соисполнителей': ' · a task is shown for its main assignee and co-assignees', 'подзадача': 'subtask', 'подзадачи': 'subtasks', 'подзадач': 'subtasks', 'Нет — самостоятельная задача': 'No — standalone task', 'Например: Отчётность': 'E.g.: Reporting', 'Без проекта': 'No project',
   'Изменения увидят исполнитель и тот, кто поставил задачу.': 'The assignee and the person who set the task will see the changes.',
   'Задача сразу появится у ответственного в колокольчике «Нужно от вас».': 'The task will appear right away in the assignee’s bell under “Needs your action”.',
   'Создать задачу': 'Create task', 'Никого не нашли. Ставить задачи можно себе и своей команде.': 'Nobody found. You can set tasks for yourself and your team.',
@@ -9491,6 +9491,7 @@ try{ if (/^#\/project\/\d+$/.test(location.hash)) route(); }catch(e){}
 .tt .tp-i .tp-m{margin-top:3px; font-size:12.5px; line-height:1.4; color:var(--ink-2)}
 .tt .tp-i .tp-m .bad{color:var(--red); font-weight:700}
 .tt .tp-i .tp-m .tp-pj{color:var(--heading); font-weight:600}
+.tt .tp-i .tp-m .tp-co{color:#9A6A12; font-weight:600}
 .tt .tp-h, .tt .tp-q, .tt .tp-ppl, .tt .tp-foot{flex:none}
 .tt .tp-l{min-height:0}
 .tt .tp-i .tp-ok{flex:none; width:18px; color:var(--heading); font-weight:800; visibility:hidden; margin-top:2px}
@@ -9549,28 +9550,31 @@ function tpWho(n){ TP.who = TP.who === n ? '' : n; tpDraw(); }
 function tpDraw(){
   const o = TP.o; if (!o) return;
   const cand = o.items, ids = {}; cand.forEach(function(t){ ids[t.id] = 1; });
-  const people = {}; cand.forEach(function(t){ const n = t.to || 'Без исполнителя'; people[n] = (people[n] || 0) + 1; });
+  /* задача видна в группе главного исполнителя и в группах соисполнителей */
+  const mem = function(t){ const out = [t.to || 'Без исполнителя']; (t.co || []).forEach(function(c){ if (c && !out.some(function(x){ return ttSame(x, c); })) out.push(c); }); return out; };
+  const people = {}; cand.forEach(function(t){ mem(t).forEach(function(n){ people[n] = (people[n] || 0) + 1; }); });
   const names = Object.keys(people).sort(function(a, b){ return a.localeCompare(b, 'ru'); });
   const grad = function(n){ return AVATAR_GRAD[Math.max(0, names.indexOf(n)) % AVATAR_GRAD.length]; };
   document.getElementById('tpPpl').innerHTML = names.length > 1 ? `<span class="all${TP.who ? '' : ' on'}" onclick="tpWho('')">Все · ${cand.length}</span>` + names.map(function(n){
     return `<span class="${TP.who === n ? 'on' : ''}" onclick="tpWho(decodeURIComponent('${encodeURIComponent(n)}'))"><i class="tp-av" style="background:${grad(n)}">${initials(n)}</i>${tpEsc(shortAuthor(n))} · ${people[n]}</span>`; }).join('') : '';
   /* совпадение у подзадачи показывает и её задачу — чтобы было видно, куда она входит */
-  const hit = {}; cand.forEach(function(t){ if (tpHit(t) && (!TP.who || (t.to || 'Без исполнителя') === TP.who)){ hit[t.id] = 1; let p = t.parent; while (p && ids[p]){ hit[p] = hit[p] || 2; const pt = ttById(p); p = pt ? pt.parent : 0; } } });
-  let html = o.none ? `<div class="tp-none${!o.selected ? ' on' : ''}" onclick="tpPick(0)" role="button">${o.selected ? '' : '✓ '}${tpEsc(o.none)}</div>` : '', shown = 0;
+  const hit = {}; cand.forEach(function(t){ if (tpHit(t) && (!TP.who || mem(t).indexOf(TP.who) >= 0)){ hit[t.id] = 1; let p = t.parent; while (p && ids[p]){ hit[p] = hit[p] || 2; const pt = ttById(p); p = pt ? pt.parent : 0; } } });
+  let html = o.none ? `<div class="tp-none${!o.selected ? ' on' : ''}" onclick="tpPick(0)" role="button">${o.selected ? '' : '✓ '}${tpEsc(o.none)}</div>` : '';
+  const shown = Object.keys(hit).filter(function(k){ return hit[k] === 1; }).length;
   names.forEach(function(n){
-    const mine = cand.filter(function(t){ return (t.to || 'Без исполнителя') === n && hit[t.id]; });
+    if (TP.who && n !== TP.who) return;
+    const mine = cand.filter(function(t){ return mem(t).indexOf(n) >= 0 && hit[t.id]; });
     if (!mine.length) return;
     const inGroup = {}; mine.forEach(function(t){ inGroup[t.id] = 1; });
     const tops = mine.filter(function(t){ return !inGroup[t.parent]; }).sort(ttByLate);
     const rows = [];
     (function walk(list, d){ list.forEach(function(t){ rows.push([t, d]); walk(mine.filter(function(x){ return x.parent === t.id; }).sort(ttByLate), d + 1); }); })(tops, 0);
-    shown += rows.filter(function(r){ return hit[r[0].id] === 1; }).length;
     html += `<div class="tp-g"><span class="tp-av" style="background:${grad(n)}">${initials(n)}</span><b>${tpEsc(n)}</b><i>${people[n]}</i></div>` + rows.map(function(r){
       const t = r[0], d = Math.min(r[1], 2);
-      return `<div class="tp-i d${d}${t.id === o.selected ? ' on' : ''}" onclick="tpPick(${t.id})" role="option">${d ? '<span class="tp-br"></span>' : ''}<div class="tp-x"><div class="tp-t">${tpMark(t.text)}</div><div class="tp-m">${tpMeta(t, d > 0)}</div></div><span class="tp-ok">✓</span></div>`; }).join('');
+      return `<div class="tp-i d${d}${t.id === o.selected ? ' on' : ''}" onclick="tpPick(${t.id})" role="option">${d ? '<span class="tp-br"></span>' : ''}<div class="tp-x"><div class="tp-t">${tpMark(t.text)}</div><div class="tp-m">${n !== t.to && t.to && !d ? '<span class="tp-co">соисполнитель, главный — ' + tpEsc(t.to) + '</span> · ' : ''}${tpMeta(t, d > 0)}</div></div><span class="tp-ok">✓</span></div>`; }).join('');
   });
   document.getElementById('tpL').innerHTML = html + (shown ? '' : '<div class="tp-empty">Ничего не найдено. Попробуйте другое слово или имя.</div>');
-  document.getElementById('tpF').textContent = (TP.q || TP.who ? 'Найдено: ' + shown + ' из ' + cand.length : cand.length + ' ' + ttTaskWord(cand.length)) + ' · подзадачи показаны под своей задачей';
+  document.getElementById('tpF').textContent = (TP.q || TP.who ? 'Найдено: ' + shown + ' из ' + cand.length : cand.length + ' ' + ttTaskWord(cand.length)) + ' · задача видна у главного исполнителя и у соисполнителей';
 }
 /* поле-кнопка вместо системного списка */
 function tpFieldHtml(id, t, emptyText, onclick){
