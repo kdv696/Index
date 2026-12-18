@@ -1711,6 +1711,12 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .tt .src.boss{background:#F3E9F7; color:#6A3D86;}
 .tt .mk-btn{display:inline-flex; align-items:center; gap:6px; font:700 14px var(--f-body); padding:10px 16px; border-radius:10px; border:0; background:var(--heading); color:#fff; white-space:nowrap;}
 .tt .mk-btn.ghost{background:var(--card-bg); color:var(--heading); border:1.5px solid var(--border-strong);}
+.tt .pv-own{position:relative; display:inline-flex; align-items:center; gap:4px; height:38px; padding:0 10px; border:1.5px solid var(--border-strong); border-radius:10px; background:var(--card-bg); color:var(--heading); font:700 13.5px var(--f-body); cursor:pointer; max-width:230px}
+.tt .pv-own.on{border-color:var(--heading); background:var(--panel)}
+.tt .pv-own-i{font-size:14px; line-height:1}
+.tt .pv-own select{appearance:none; -webkit-appearance:none; border:0; background:transparent; color:inherit; font:inherit; padding:0 16px 0 2px; cursor:pointer; max-width:190px; text-overflow:ellipsis; outline:none}
+.tt .pv-own::after{content:'▾'; position:absolute; right:9px; pointer-events:none; font-size:11px; color:var(--ink-2)}
+.tt .pv-own select option{color:#1B2A3A; background:#fff}
 .tt .mk-btn.sm{font-size:13px; padding:7px 12px;}
 .tt .seg{display:inline-flex; background:var(--panel); border-radius:10px; padding:3px; gap:2px;}
 .tt .seg span{font-size:13px; font-weight:600; color:var(--ink-2); padding:6px 12px; border-radius:8px; white-space:nowrap;}
@@ -2530,7 +2536,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.09-2';
+const APP_VERSION = '2026.12.18-1';
 const API_URL = 'https://script.google.com/macros/s/AKfycbxUZCUrvCYB9p6NEtc6m3aujHP3t9al_r24OnFrmNCFnKzLnItWnZlZCfgukt3g9vkL/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -7907,6 +7913,7 @@ Object.assign(I18N_EN, {
   'раньше': 'early', 'срок сегодня': 'due today', 'без срока': 'no due date', 'нет комментариев': 'no comments', 'полностью': 'show all', 'свернуть': 'collapse',
   'Скачать': 'Download', 'Скачать файл': 'Download file', 'Открываем…': 'Opening…', 'Этот тип файла нельзя посмотреть в портале — скачайте его.': 'This file type cannot be previewed in the portal — download it.',
   'Не удалось показать файл в портале — скачайте его.': 'Could not show the file in the portal — download it.', 'Не удалось открыть документ': 'Could not open the document', 'В документе нет текста': 'The document has no text',
+  'Все ответственные': 'All owners', 'Фильтр по ответственному': 'Filter by owner',
   'Последний комментарий': 'Latest comment', 'Все проекты': 'All projects', 'Задачи по проекту': 'Tasks for this project', 'Этап проекта (необязательно)': 'Project stage (optional)', 'Весь проект': 'Whole project', 'Проект (необязательно)': 'Project (optional)',
   'Плановый срок': 'Planned due date', 'Фактически': 'Actually', 'не закрыта': 'not closed', 'в срок': 'on time', 'Начало': 'Start',
   'Попросить перенос': 'Request a new date', 'Попросить перенос срока': 'Request a new due date', 'Отправить на утверждение': 'Send for approval', 'Нужно ваше решение: перенос срока': 'Your decision needed: new due date', 'Запрошен перенос срока': 'New due date requested',
@@ -8087,7 +8094,7 @@ I18N_RE = null;
 })();
 
 /* ===================== Вкладка «Проекты»: карточки, список, Гант всех проектов ===================== */
-const PV = { view: ttLs('pv_view', 'cards'), cat: ttLs('pv_cat', 'all'), q: '' };
+const PV = { view: ttLs('pv_view', 'cards'), cat: 'all', own: ttLs('pv_own', 'all'), q: '' };
 const PV_VIEWS = [['cards', 'Карточки', 'Карточки'], ['list', 'Списком', 'Список'], ['gantt', 'Гант всех проектов', 'Гант']];
 function pvInfo(p){
   const st = p.subtasks || [], n = st.length, done = st.filter(function(s){ return STATUS_DONE.includes(s.status); }).length;
@@ -8144,8 +8151,11 @@ function pvRender(){
   setHeader('Раздел', 'Проекты', false);
   const all = DATA.map(pvInfo).sort(function(a, b){ const r = { r: 0, a: 1, g: 2, n: 3 }; return r[a.dot] - r[b.dot] || b.late - a.late || a.p.id - b.p.id; });
   const cats = CATEGORIES.map(function(c){ return [c, all.filter(function(x){ return x.cat && x.cat.key === c.key; }).length]; }).filter(function(c){ return c[1]; });
-  if (PV.cat !== 'all' && !cats.some(function(c){ return c[0].key === PV.cat; })) PV.cat = 'all';
-  const list = all.filter(function(x){ return (PV.cat === 'all' || (x.cat && x.cat.key === PV.cat)) && pvHit(x); });
+  PV.cat = 'all';
+  const owners = {}; all.forEach(function(x){ projectLeadNames(x.p).forEach(function(n){ owners[n] = (owners[n] || 0) + 1; }); });
+  const ownNames = Object.keys(owners).sort(function(a, b){ return a.localeCompare(b, 'ru'); });
+  if (PV.own !== 'all' && !owners[PV.own]) PV.own = 'all';
+  const list = all.filter(function(x){ return (PV.own === 'all' || projectLeadNames(x.p).indexOf(PV.own) >= 0) && pvHit(x); });
   const view = PV_VIEWS.some(function(v){ return v[0] === PV.view; }) ? PV.view : 'cards';
   const curCat = CATEGORIES.find(function(c){ return c.key === PV.cat; });
   const red = list.filter(function(x){ return x.dot === 'r'; }).length;
@@ -8157,11 +8167,10 @@ function pvRender(){
       <div class="seg tt-seg">${PV_VIEWS.map(function(v){ return `<span class="${v[0] === view ? 'on' : ''}" onclick="prjSet('view','${v[0]}')" role="button"><i class="tt-dsk">${v[1]}</i><i class="tt-mob">${v[2]}</i></span>`; }).join('')}</div>
       <span class="mk-sp"></span>
       <label class="mk-search tt-dsk"><span>🔍</span><input id="pvQ" type="search" placeholder="Поиск по проектам" value="${fEsc(PV.q)}" oninput="pvSearch(this.value)"></label>
-      <button class="mk-btn ghost" onclick="navigateTo('#/owners')">Ответственные</button>
+      <label class="pv-own${PV.own !== 'all' ? ' on' : ''}" title="Фильтр по ответственному"><span class="pv-own-i" aria-hidden="true">👤</span><select aria-label="Ответственный" onchange="prjSet('own', this.value)"><option value="all">Все ответственные</option>${ownNames.map(function(n){ return `<option value="${fEsc(n)}"${n === PV.own ? ' selected' : ''}>${escapeHtml(n)} · ${owners[n]}</option>`; }).join('')}</select></label>
       ${canEdit() ? `<button class="mk-btn" onclick="openProjectForm(null${curCat ? ", '" + fEsc(curCat.title).replace(/'/g, "\\'") + "'" : ''})">＋ Проект</button>` : ''}
     </div>
-    <div class="fchips" style="margin:14px 0 4px"><span class="${PV.cat === 'all' ? 'on' : ''}" onclick="prjSet('cat','all')" role="button">Все направления<b>${all.length}</b></span>${cats.map(function(c){ return `<span class="${PV.cat === c[0].key ? 'on' : ''}" onclick="prjSet('cat','${c[0].key}')" role="button">${escapeHtml(c[0].title)}<b>${c[1]}</b></span>`; }).join('')}</div>
-    <label class="mk-search tt-mob" style="margin-top:10px"><span>🔍</span><input id="pvQm" type="search" placeholder="Поиск по проектам" value="${fEsc(PV.q)}" oninput="pvSearch(this.value)"></label>
+        <label class="mk-search tt-mob" style="margin-top:10px"><span>🔍</span><input id="pvQm" type="search" placeholder="Поиск по проектам" value="${fEsc(PV.q)}" oninput="pvSearch(this.value)"></label>
     ${body}
     ${list.length ? `<div class="note">${list.length} ${list.length === 1 ? 'проект' : (list.length < 5 ? 'проекта' : 'проектов')}${red ? ' · ' + red + ' с просроченными этапами' : ''}. Цвет точки — светофор: красный — есть просроченные этапы, жёлтый — срок этапа в ближайшие дни, зелёный — в срок.</div>` : ''}
   </div>`;
