@@ -1772,6 +1772,18 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .tt .av{width:34px; height:34px; border-radius:50%; background:var(--heading); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:12.5px; flex:none;}
 .tt .grp-h b{font-size:15px; color:var(--ink);}
 .tt .grp-h .mk-sub{margin-left:2px;}
+.tt .gh-pills{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+.tt .gp{font-size:12px; font-weight:600; padding:3px 9px; border-radius:20px; background:var(--card-bg); border:1px solid var(--border); color:var(--ink-2); white-space:nowrap}
+.tt .gp b{font-weight:800; color:var(--ink); margin-left:2px}
+.tt .gp-l{border-color:transparent; background:var(--red-tint); color:var(--red)} .tt .gp-l b{color:var(--red)}
+.tt .gp-u{border-color:transparent; background:var(--amber-tint); color:var(--amber)} .tt .gp-u b{color:var(--amber)}
+.tt .gp-c{opacity:.85}
+.tt .tt-whom{min-width:300px}
+.tt .tt-whom .pv-mn small{display:block; font:500 12px var(--f-body); color:var(--ink-2); margin-top:1px}
+.tt .tt-whom .pv-mn small em{font-style:normal; color:var(--red); font-weight:700}
+.tt .tt-me{font-style:normal; font-size:11px; font-weight:700; color:var(--ink-2); background:var(--panel); padding:1px 6px; border-radius:6px; margin-left:4px}
+.tt .fchips .tt-xf{background:var(--amber-tint); border-color:var(--amber); color:var(--amber)}
+@media (max-width:700px){ .tt .grp-h{flex-wrap:wrap} .tt .grp-h .gh-who, .tt .grp-h .mk-sp{display:none} .tt .gh-pills{width:100%; justify-content:flex-start; padding-left:58px; margin-top:2px} }
 .tt .grp-b{border:1px solid var(--border); border-top:0; border-radius:0 0 14px 14px; background:var(--card-bg); padding:0 16px;}
 .tt .tk-r{display:grid; grid-template-columns:22px minmax(0,1fr) 170px 80px 140px 130px 44px; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--border);}
 .tt .tk-r:first-child{border-top:0;}
@@ -6994,12 +7006,35 @@ const TT_FILTERS = [
   ['team', 'Команда', function(t){ return taskOpen(t) && !ttIsMine(t); }],
   ['late', 'Просрочено', function(t){ return (ttLate(t) || 0) > 0; }],
   ['week', 'На этой неделе', ttWeek],
-  ['closed', 'Закрытые', function(t){ return !taskOpen(t); }]
+  ['closed', 'Закрытые', function(t){ return !taskOpen(t); }],
+  ['all', 'Все', function(){ return true; }]
 ];
+/* на экране — только «Открытые / Закрытые / Все»; остальные фильтры приходят с Главной и видны отдельной плашкой */
+const TT_MAIN_FILT = ['open', 'closed', 'all'];
+TT.who = ttLs('tt_who', '');
 function ttRows(filt){
   const f = (TT_FILTERS.find(function(x){ return x[0] === (filt || TT.filt); }) || TT_FILTERS[0])[2];
-  return ASSIGNMENTS.filter(function(t){ return t.status !== 'Отменена' && ttListed(t) && f(t) && ttSearchHit(t); });
+  return ASSIGNMENTS.filter(function(t){ return t.status !== 'Отменена' && ttListed(t) && f(t) && ttSearchHit(t) && (!TT.who || ttIn(t, TT.who)); });
 }
+/* меню «Исполнитель»: по алфавиту, у каждого сразу открытые и закрытые задачи */
+function ttWhoStats(){
+  const st = {};
+  ASSIGNMENTS.forEach(function(t){
+    if (t.status === 'Отменена' || !ttListed(t)) return;
+    [t.to].concat(ttCo(t)).forEach(function(n){ if (!n) return; const k = Object.keys(st).find(function(x){ return ttSame(x, n); }) || n; st[k] = st[k] || { o: 0, c: 0, l: 0 }; if (taskOpen(t)){ st[k].o++; if ((ttLate(t) || 0) > 0) st[k].l++; } else st[k].c++; });
+  });
+  return st;
+}
+function ttWhoMenu(){
+  const st = ttWhoStats(), names = Object.keys(st).sort(function(a, b){ return a.localeCompare(b, 'ru'); });
+  if (TT.who && !names.some(function(n){ return ttSame(n, TT.who); })) TT.who = '';
+  if (names.length < 2 && !TT.who) return '';
+  const lab = TT.who ? escapeHtml(TT.who) : '<i class="tt-dsk">Все исполнители</i><i class="tt-mob">Исполнитель</i>';
+  return `<div class="pv-own-w"><button type="button" class="pv-own${TT.who ? ' on' : ''}" onclick="pvOwnToggle(event)" aria-haspopup="listbox" aria-expanded="false" title="Фильтр по исполнителю"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="pv-own-l">${lab}</span><svg class="pv-own-c" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="pv-menu tt-whom" role="listbox" aria-label="Исполнитель"><div class="pv-mi${TT.who ? '' : ' on'}" role="option" onclick="ttWhoPick('')"><span class="pv-av all">${names.length}</span><span class="pv-mn">Все исполнители</span><span class="pv-ck">✓</span></div>${names.map(function(n, i){ const x = st[n];
+      return `<div class="pv-mi${ttSame(n, TT.who) ? ' on' : ''}" role="option" onclick="ttWhoPick(decodeURIComponent('${encodeURIComponent(n)}'))"><span class="pv-av" style="background:${AVATAR_GRAD[i % AVATAR_GRAD.length]}">${initials(n)}</span><span class="pv-mn">${escapeHtml(n)}${ttSame(n, ttMe()) ? ' <i class="tt-me">вы</i>' : ''}<small>открыто ${x.o}${x.l ? ' · <em>просрочено ' + x.l + '</em>' : ''} · закрыто ${x.c}</small></span><span class="pv-ck">✓</span></div>`; }).join('')}</div></div>`;
+}
+function ttWhoPick(n){ pvOwnClose(); TT.who = n; ttLsSet('tt_who', n); ttRerender(); }
 function ttByLate(a, b){
   const pr = ttPrio(a).r - ttPrio(b).r; if (pr) return pr;
   const la = ttLate(a), lb = ttLate(b);
@@ -7048,7 +7083,7 @@ function ttGrpToggle(i){
 function ttGrpAll(open){ TT_OPEN = open ? (TT.grpNames || []).slice() : []; ttLsSet('tt_open', JSON.stringify(TT_OPEN)); ttRerender(); }
 function ttGroups(rows){
   if (!rows.length) return ttEmpty();
-  const names = ttGroupOrder(rows), only = names.length === 1;
+  const names = ttGroupOrder(rows).filter(function(n){ return !TT.who || ttSame(n, TT.who); }), only = names.length === 1;
   TT.grpNames = names;
   const anyOpen = names.some(function(n){ return ttGrpIsOpen(n, only); });
   const tools = only || TT.q ? '' : `<div class="grp-tools"><span class="mk-sub">Нажмите на человека, чтобы открыть или скрыть его задачи</span><span class="mk-sp"></span><button class="mk-btn sm ghost" onclick="ttGrpAll(${anyOpen ? 'false' : 'true'})">${anyOpen ? 'Свернуть всех' : 'Развернуть всех'}</button></div>`;
@@ -7060,7 +7095,7 @@ function ttGroups(rows){
     const closed = all.filter(function(t){ return !taskOpen(t); }).length;
     const who = ttSame(name, ttMe()) ? 'мои задачи' : (ttIsReport(name) ? 'моя команда' : '');
     const open = ttGrpIsOpen(name, only);
-    return `<div class="grp${open ? ' open' : ' shut'}"><div class="grp-h" onclick="ttGrpToggle(${gi})" role="button" aria-expanded="${open ? 'true' : 'false'}"><span class="grp-car" aria-hidden="true">${open ? '▾' : '▸'}</span><div class="av">${escapeHtml(ttInitials(name))}</div><b>${escapeHtml(name)}</b><span class="mk-sub">${who ? who + ' · ' : ''}${list.length} ${ttTaskWord(list.length)}${late ? ` · <span style="color:var(--red);font-weight:700">${late} просрочено</span>` : ''}${urg ? ` · <span class="pr-mini pr-u">${urg} срочн.</span>` : ''}</span><span class="mk-sp"></span><span class="mk-sub tt-dsk">закрыто ${closed} из ${all.length}</span></div>
+    return `<div class="grp${open ? ' open' : ' shut'}"><div class="grp-h" onclick="ttGrpToggle(${gi})" role="button" aria-expanded="${open ? 'true' : 'false'}"><span class="grp-car" aria-hidden="true">${open ? '▾' : '▸'}</span><div class="av">${escapeHtml(ttInitials(name))}</div><b>${escapeHtml(name)}</b>${who ? `<span class="mk-sub gh-who">${who}</span>` : ''}<span class="mk-sp"></span><span class="gh-pills"><span class="gp gp-o">открыто <b>${all.length - closed}</b></span>${late ? `<span class="gp gp-l">просрочено <b>${late}</b></span>` : ''}${urg ? `<span class="gp gp-u">срочно <b>${urg}</b></span>` : ''}<span class="gp gp-c">закрыто <b>${closed}</b></span></span></div>
       ${open ? `<div class="grp-b">${TT_HEAD}${list.map(function(t){ return ttRow(t, { as: name }); }).join('')}</div>` : ''}</div>`;
   }).join('');
 }
@@ -7190,7 +7225,7 @@ function ttRender(){
   if (!ttMe()){ el.innerHTML = whoAmIBlock(); return; }
   const view = TT_VIEWS.some(function(v){ return v[0] === TT.view; }) ? TT.view : 'people';
   const rows = ttRows();
-  const counts = TT_FILTERS.map(function(f){ return [f[0], f[1], ASSIGNMENTS.filter(function(t){ return t.status !== 'Отменена' && ttListed(t) && f[2](t) && ttSearchHit(t); }).length]; })
+  const counts = TT_FILTERS.map(function(f){ return [f[0], f[1], ASSIGNMENTS.filter(function(t){ return t.status !== 'Отменена' && ttListed(t) && f[2](t) && ttSearchHit(t) && (!TT.who || ttIn(t, TT.who)); }).length]; })
     .filter(function(f){ return !(f[0] === 'team' && !f[2] && !TT_REPORTS.length && !taskAdmin()); });
   const body = view === 'rep' ? repView() : view === 'cx' ? ttViewCx(rows) : (view === 'list' ? ttViewList(rows) : (view === 'gantt' ? ttViewGantt(rows) : ttGroups(rows)));
   const searchHad = document.activeElement && document.activeElement.id === 'ttQ';
@@ -7199,9 +7234,10 @@ function ttRender(){
       <div class="seg tt-seg">${TT_VIEWS.map(function(v){ return `<span class="${v[0] === view ? 'on' : ''}" onclick="ttSetView('${v[0]}')" role="button"><i class="tt-dsk">${v[1]}</i><i class="tt-mob">${v[2]}</i></span>`; }).join('')}</div>
       <span class="mk-sp"></span>
       <label class="mk-search tt-dsk"><span>🔍</span><input id="ttQ" type="search" placeholder="Поиск по задачам" value="${fEsc(TT.q)}" oninput="ttSearch(this.value)"></label>
+      ${view === 'rep' ? '' : ttWhoMenu()}
       ${ttCanAssign() ? '<button class="mk-btn" onclick="ttNew()">＋ Задача</button>' : ''}
     </div>
-    ${view === 'rep' ? '' : `<div class="fchips" style="margin:14px 0 4px">${counts.map(function(f){ return `<span class="${f[0] === TT.filt ? 'on' : ''}" onclick="ttSetFilt('${f[0]}')" role="button">${f[1]}<b>${f[2]}</b></span>`; }).join('')}</div>
+    ${view === 'rep' ? '' : `<div class="fchips" style="margin:14px 0 4px">${counts.filter(function(f){ return TT_MAIN_FILT.indexOf(f[0]) >= 0; }).map(function(f){ return `<span class="${f[0] === TT.filt ? 'on' : ''}" onclick="ttSetFilt('${f[0]}')" role="button">${f[1]}<b>${f[2]}</b></span>`; }).join('')}${TT_MAIN_FILT.indexOf(TT.filt) < 0 ? (function(){ const x = counts.find(function(f){ return f[0] === TT.filt; }); return x ? `<span class="on tt-xf" onclick="ttSetFilt('open')" role="button" title="Убрать фильтр">${x[1]}<b>${x[2]}</b> ✕</span>` : ''; })() : ''}</div>
     <label class="mk-search tt-mob" style="margin-top:10px"><span>🔍</span><input id="ttQm" type="search" placeholder="Поиск по задачам" value="${fEsc(TT.q)}" oninput="ttSearch(this.value)"></label>`}
     ${body}
     <p class="tk-foot">Вы: <b>${escapeHtml(ttMe())}</b>${MY_USER ? ' · ' + roleRu(MY_USER.role) : ''}${TT_REPORTS.length ? ' · команда: ' + TT_REPORTS.map(escapeHtml).join(', ') : ''}</p>
@@ -8088,7 +8124,7 @@ Object.assign(I18N_EN, {
   'Сразу — новая задача, запрос на перенос и решение по нему. Каждое утро в 8:00 — сводка за день.': 'Right away: new task, due-date request and its decision. Every morning at 8:00: a daily summary.',
   'Письма приходят в Outlook на адреса из листа «Телефоны» (колонка «Почта») и отправляются с Google-аккаунта таблицы — не больше 100 в день. Если письма попадают в «Нежелательную почту», добавьте отправителя в доверенные.': 'Emails go to Outlook addresses from the “Телефоны” (Phones) sheet, “Почта” (Email) column, and are sent from the sheet’s Google account — up to 100 a day. If they land in Junk, mark the sender as safe.',
   'Вопрос перенесли на заседание правления Группы 17 декабря': 'The item was moved to the Group Board meeting on 17 December',
-  'моя команда': 'my team',
+  'моя команда': 'my team', 'Все исполнители': 'All assignees', 'Исполнитель': 'Assignee', 'Фильтр по исполнителю': 'Filter by assignee', 'открыто': 'open', 'закрыто': 'closed', 'срочно': 'urgent', 'вы': 'you', 'Убрать фильтр': 'Clear filter',
   'Только мне (тест)': 'Only me (test)', 'Всем': 'Everyone', 'Прислать мне пример утренней сводки': 'Send me a sample morning summary', 'Включить уведомления для всех? Письма начнут приходить всем, у кого указана почта.': 'Turn on notifications for everyone? Everyone with an email will start receiving them.',
   'Сегодня сводки пустые: ни у кого нет просрочек, близких сроков и новых событий.': 'Today’s summaries are empty: no overdue items, close deadlines or new events.',
   'В демо письма не отправляются — кнопки ниже показывают, как они выглядят в Outlook.': 'The demo sends no emails — the buttons below show how they look in Outlook.', 'Пример: новая задача': 'Sample: new task', 'Пример: запрос на перенос': 'Sample: due-date request', 'Пример: утренняя сводка': 'Sample: morning summary',
