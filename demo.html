@@ -1711,12 +1711,27 @@ details.tk-bl-g > summary{ cursor:pointer; } details.tk-bl-g > summary::-webkit-
 .tt .src.boss{background:#F3E9F7; color:#6A3D86;}
 .tt .mk-btn{display:inline-flex; align-items:center; gap:6px; font:700 14px var(--f-body); padding:10px 16px; border-radius:10px; border:0; background:var(--heading); color:#fff; white-space:nowrap;}
 .tt .mk-btn.ghost{background:var(--card-bg); color:var(--heading); border:1.5px solid var(--border-strong);}
-.tt .pv-own{position:relative; display:inline-flex; align-items:center; gap:4px; height:38px; padding:0 10px; border:1.5px solid var(--border-strong); border-radius:10px; background:var(--card-bg); color:var(--heading); font:700 13.5px var(--f-body); cursor:pointer; max-width:230px}
-.tt .pv-own.on{border-color:var(--heading); background:var(--panel)}
-.tt .pv-own-i{font-size:14px; line-height:1}
-.tt .pv-own select{appearance:none; -webkit-appearance:none; border:0; background:transparent; color:inherit; font:inherit; padding:0 16px 0 2px; cursor:pointer; max-width:190px; text-overflow:ellipsis; outline:none}
-.tt .pv-own::after{content:'▾'; position:absolute; right:9px; pointer-events:none; font-size:11px; color:var(--ink-2)}
-.tt .pv-own select option{color:#1B2A3A; background:#fff}
+.tt .pv-own-w{position:relative}
+.tt .pv-own{display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 12px 0 13px; border:1.5px solid var(--border-strong); border-radius:10px; background:var(--card-bg); color:var(--heading); font:700 14px var(--f-body); cursor:pointer; max-width:240px; white-space:nowrap}
+.tt .pv-own:hover{border-color:var(--heading)}
+.tt .pv-own.on{background:var(--heading); border-color:var(--heading); color:#fff}
+.tt .pv-own-l{overflow:hidden; text-overflow:ellipsis; min-width:0}
+.tt .pv-own-l i{font-style:normal}
+.tt .pv-own-c{flex:none; opacity:.7; transition:transform .15s}
+.tt .pv-own-w.open .pv-own-c{transform:rotate(180deg)}
+.tt .pv-menu{display:none; position:absolute; right:0; top:calc(100% + 6px); z-index:60; min-width:260px; max-height:340px; overflow:auto; padding:6px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; box-shadow:0 14px 34px rgba(15,28,39,.18)}
+.tt .pv-own-w.open .pv-menu{display:block}
+.tt .pv-mi{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:9px; cursor:pointer; font:600 14px var(--f-body); color:var(--ink)}
+.tt .pv-mi:hover{background:var(--panel)}
+.tt .pv-mi.on{background:var(--panel); color:var(--heading); font-weight:700}
+.tt .pv-av{flex:none; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font:700 11px var(--f-body)}
+.tt .pv-av.all{background:var(--heading)}
+.tt .pv-mn{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.tt .pv-cnt{flex:none; min-width:22px; text-align:center; padding:1px 7px; border-radius:20px; background:var(--panel); color:var(--ink-2); font:700 12px var(--f-body)}
+.tt .pv-mi.on .pv-cnt{background:var(--card-bg)}
+.tt .pv-ck{flex:none; width:14px; color:var(--heading); visibility:hidden; font-weight:800}
+.tt .pv-mi.on .pv-ck{visibility:visible}
+@media (max-width:700px){ .tt .pv-own{max-width:200px; height:38px; font-size:13.5px} .tt .pv-menu{min-width:240px} }
 .tt .mk-btn.sm{font-size:13px; padding:7px 12px;}
 .tt .seg{display:inline-flex; background:var(--panel); border-radius:10px; padding:3px; gap:2px;}
 .tt .seg span{font-size:13px; font-weight:600; color:var(--ink-2); padding:6px 12px; border-radius:8px; white-space:nowrap;}
@@ -8266,14 +8281,14 @@ function pvShort(d){ return d ? pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1)
 function pvCx(x){ return x.n >= 10 ? ttChip('cx-p', 'Проект · ' + x.n + ' эт.') : ttChip('cx-p', 'Проект · ' + (x.n ? x.n + ' эт.' : 'без этапов')); }
 function pvCards(list){
   return `<div class="pj">${list.map(function(x){ return `<div class="mk-card pv-card" onclick="openProject(${x.p.id})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openProject(${x.p.id})">
-    <div class="mk-row"><span class="dot ${x.dot}"></span><span class="mk-sub">№ ${pad2(x.p.id)}${x.cat ? ' · ' + escapeHtml(x.cat.title) : ''}</span><span class="mk-sp"></span>${pvCx(x)}</div>
+    <div class="mk-row"><span class="dot ${x.dot}"></span><span class="mk-sub">№ ${pad2(x.p.id)}</span><span class="mk-sp"></span>${pvCx(x)}</div>
     <div class="pj-t">${escapeHtml(x.p.title)}</div>
     <div class="mk-row"><div class="bar" style="flex:1;width:auto"><i style="width:${x.pct}%"></i></div><span class="pct">${x.pct}%</span></div>
     <div class="mk-sub" style="margin-top:8px">${escapeHtml(x.p.owner || 'Ответственный не указан')} · ${x.done} из ${x.n} этапов · <span style="color:${pvCol(x)};font-weight:700">${x.txt}</span></div></div>`; }).join('')}</div>`;
 }
 function pvList(list){
-  return `<div class="mk-card" style="padding:6px 18px;margin-top:12px"><table class="tbl"><thead><tr><th style="width:18px"></th><th>Проект</th><th class="tt-dsk">Направление</th><th class="tt-dsk">Ответственный</th><th class="n tt-dsk">Этапов</th><th class="tt-dsk">Сроки</th><th>Готово</th><th class="tt-dsk">Статус</th></tr></thead><tbody>
-    ${list.map(function(x){ return `<tr onclick="openProject(${x.p.id})" role="button"><td><span class="dot ${x.dot}"></span></td><td><b style="font-weight:600">${escapeHtml(x.p.title)}</b><div class="mk-sub tt-mob">${escapeHtml(x.p.owner || '')} · <span style="color:${pvCol(x)};font-weight:700">${x.txt}</span></div></td><td class="tt-dsk">${x.cat ? escapeHtml(x.cat.title) : '—'}</td><td class="tt-dsk">${escapeHtml(x.p.owner || '—').replace(/, /g, ',<br>')}</td><td class="n tt-dsk">${x.n}</td><td class="mk-sub tt-dsk" style="white-space:nowrap">${x.a ? pvShort(x.a) + ' – ' + pvShort(x.b) : 'не заданы'}</td><td><div class="mk-row"><div class="bar" style="width:60px"><i style="width:${x.pct}%"></i></div><b style="font-size:13px">${x.pct}%</b></div></td><td class="tt-dsk"><span style="font-weight:700;font-size:13px;color:${pvCol(x)}">${x.txt}</span></td></tr>`; }).join('')}
+  return `<div class="mk-card" style="padding:6px 18px;margin-top:12px"><table class="tbl"><thead><tr><th style="width:18px"></th><th>Проект</th><th class="tt-dsk">Ответственный</th><th class="n tt-dsk">Этапов</th><th class="tt-dsk">Сроки</th><th>Готово</th><th class="tt-dsk">Статус</th></tr></thead><tbody>
+    ${list.map(function(x){ return `<tr onclick="openProject(${x.p.id})" role="button"><td><span class="dot ${x.dot}"></span></td><td><b style="font-weight:600">${escapeHtml(x.p.title)}</b><div class="mk-sub tt-mob">${escapeHtml(x.p.owner || '')} · <span style="color:${pvCol(x)};font-weight:700">${x.txt}</span></div></td><td class="tt-dsk">${escapeHtml(x.p.owner || '—').replace(/, /g, ',<br>')}</td><td class="n tt-dsk">${x.n}</td><td class="mk-sub tt-dsk" style="white-space:nowrap">${x.a ? pvShort(x.a) + ' – ' + pvShort(x.b) : 'не заданы'}</td><td><div class="mk-row"><div class="bar" style="width:60px"><i style="width:${x.pct}%"></i></div><b style="font-size:13px">${x.pct}%</b></div></td><td class="tt-dsk"><span style="font-weight:700;font-size:13px;color:${pvCol(x)}">${x.txt}</span></td></tr>`; }).join('')}
   </tbody></table></div>`;
 }
 function pvGantt(list){
@@ -8316,7 +8331,8 @@ function pvRender(){
       <div class="seg tt-seg">${PV_VIEWS.map(function(v){ return `<span class="${v[0] === view ? 'on' : ''}" onclick="prjSet('view','${v[0]}')" role="button"><i class="tt-dsk">${v[1]}</i><i class="tt-mob">${v[2]}</i></span>`; }).join('')}</div>
       <span class="mk-sp"></span>
       <label class="mk-search tt-dsk"><span>🔍</span><input id="pvQ" type="search" placeholder="Поиск по проектам" value="${fEsc(PV.q)}" oninput="pvSearch(this.value)"></label>
-      <label class="pv-own${PV.own !== 'all' ? ' on' : ''}" title="Фильтр по ответственному"><span class="pv-own-i" aria-hidden="true">👤</span><select aria-label="Ответственный" onchange="prjSet('own', this.value)"><option value="all">Все ответственные</option>${ownNames.map(function(n){ return `<option value="${fEsc(n)}"${n === PV.own ? ' selected' : ''}>${escapeHtml(n)} · ${owners[n]}</option>`; }).join('')}</select></label>
+      <div class="pv-own-w"><button type="button" class="pv-own${PV.own !== 'all' ? ' on' : ''}" onclick="pvOwnToggle(event)" aria-haspopup="listbox" aria-expanded="false" title="Фильтр по ответственному"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="pv-own-l">${PV.own === 'all' ? '<i class="tt-dsk">Все ответственные</i><i class="tt-mob">Ответственный</i>' : escapeHtml(PV.own)}</span><svg class="pv-own-c" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="pv-menu" role="listbox" aria-label="Ответственный"><div class="pv-mi${PV.own === 'all' ? ' on' : ''}" role="option" onclick="pvOwnPick('all')"><span class="pv-av all">${all.length}</span><span class="pv-mn">Все ответственные</span><span class="pv-ck">✓</span></div>${ownNames.map(function(n, i){ return `<div class="pv-mi${n === PV.own ? ' on' : ''}" role="option" onclick="pvOwnPick(decodeURIComponent('${encodeURIComponent(n)}'))"><span class="pv-av" style="background:${AVATAR_GRAD[i % AVATAR_GRAD.length]}">${initials(n)}</span><span class="pv-mn">${escapeHtml(n)}</span><span class="pv-cnt">${owners[n]}</span><span class="pv-ck">✓</span></div>`; }).join('')}</div></div>
       ${canEdit() ? `<button class="mk-btn" onclick="openProjectForm(null${curCat ? ", '" + fEsc(curCat.title).replace(/'/g, "\\'") + "'" : ''})">＋ Проект</button>` : ''}
     </div>
         <label class="mk-search tt-mob" style="margin-top:10px"><span>🔍</span><input id="pvQm" type="search" placeholder="Поиск по проектам" value="${fEsc(PV.q)}" oninput="pvSearch(this.value)"></label>
@@ -8326,6 +8342,11 @@ function pvRender(){
   if (searchHad){ const q = document.getElementById(window.innerWidth <= 700 ? 'pvQm' : 'pvQ'); if (q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
 }
 function prjSet(k, v){ PV[k] = v; ttLsSet('pv_' + k, v); if (currentRootTab === 'categories') pvRender(); }
+function pvOwnClose(){ document.querySelectorAll('.pv-own-w.open').forEach(function(w){ w.classList.remove('open'); const b = w.querySelector('.pv-own'); if (b) b.setAttribute('aria-expanded', 'false'); }); }
+function pvOwnToggle(e){ e.stopPropagation(); const w = e.currentTarget.parentNode, was = w.classList.contains('open'); pvOwnClose(); if (!was){ w.classList.add('open'); e.currentTarget.setAttribute('aria-expanded', 'true'); } }
+function pvOwnPick(n){ pvOwnClose(); prjSet('own', n); }
+document.addEventListener('click', function(e){ if (!e.target.closest || !e.target.closest('.pv-own-w')) pvOwnClose(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') pvOwnClose(); });
 let PV_QT = 0;
 function pvSearch(v){ PV.q = v; clearTimeout(PV_QT); PV_QT = setTimeout(function(){ if (currentRootTab === 'categories') pvRender(); }, 180); }
 renderCategoryGrid = pvRender;
