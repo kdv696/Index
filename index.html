@@ -7171,7 +7171,7 @@ function ttFormHtml(){
     <div class="two"><div><label for="ttF_start">Начало</label><input class="in" type="date" id="ttF_start" value="${fEsc(isoOfRu(t ? t.start : ruDateStr(TODAY)))}"></div>
       <div><label for="ttF_due">Срок</label><input class="in" type="date" id="ttF_due" value="${fEsc(isoOfRu(t ? t.due : (parentT ? parentT.due : '')))}" oninput="var w=document.getElementById('ttF_whyW'); if(w) w.style.display=(this.value!==this.defaultValue && this.defaultValue)?'block':'none'"></div></div>
     ${t && t.due ? `<div id="ttF_whyW" style="display:none"><label for="ttF_why">Причина переноса срока — обязательно</label><textarea class="in" id="ttF_why" rows="2" maxlength="300"></textarea></div>` : ''}
-    <label for="ttF_parent">Входит в задачу (необязательно)</label><select class="in" id="ttF_parent"><option value="">Нет — самостоятельная задача</option>${parents.map(function(x){ return `<option value="${x.id}"${x.id === f.parent ? ' selected' : ''}>${escapeHtml(x.text.length > 80 ? x.text.slice(0, 78) + '…' : x.text)} · ${escapeHtml(x.to)}</option>`; }).join('')}</select>
+    <label>Входит в задачу (необязательно)</label>${tpFieldHtml('ttF_parent', f.parent ? ttById(f.parent) : null, 'Нет — самостоятельная задача', 'ttParentPick()')}
     <div class="two"><div><label for="ttF_dir">Направление</label><input class="in" id="ttF_dir" list="ttDirs" maxlength="80" value="${fEsc(t ? t.dir || '' : (parentT ? parentT.dir || '' : ''))}" placeholder="Например: Отчётность"><datalist id="ttDirs">${dirs.map(function(d){ return '<option value="' + fEsc(d) + '">'; }).join('')}</datalist></div>
       <div><label for="ttF_proj">Проект (необязательно)</label><select class="in" id="ttF_proj" onchange="ttStageOpts(this.value)"><option value="">Без проекта</option>${(DATA || []).map(function(p){ return `<option value="${p.id}"${(f.project !== undefined ? f.project : (t ? t.project : (parentT ? parentT.project : 0))) === p.id ? ' selected' : ''}>№ ${pad2(p.id)} · ${escapeHtml(String(p.title).slice(0, 48))}</option>`; }).join('')}</select></div></div>
     <div id="ttF_stageW">${typeof ttStageSelect === 'function' ? ttStageSelect(f.project !== undefined ? f.project : (t ? t.project : (parentT ? parentT.project : 0)), t ? t.stage : (parentT ? parentT.stage : 0)) : ''}</div>
@@ -7953,7 +7953,7 @@ Object.assign(I18N_EN, {
   'Сделать проектом': 'Make it a project', 'Подзадач нет. Можно разбить задачу на шаги.': 'No subtasks. You can split the task into steps.',
   'Ход работы': 'Progress notes', 'Напишите, что нужно сделать': 'Describe what needs to be done', 'Начните вводить имя': 'Start typing a name', 'Изменить задачу': 'Edit task', 'Новая задача': 'New task',
   'Название': 'Title', 'Описание (необязательно)': 'Description (optional)', 'Подробности, ссылки, договорённости': 'Details, links, agreements', 'Причина переноса срока — обязательно': 'Reason for moving the deadline — required',
-  'Входит в задачу (необязательно)': 'Part of a task (optional)', 'Нет — самостоятельная задача': 'No — standalone task', 'Например: Отчётность': 'E.g.: Reporting', 'Без проекта': 'No project',
+  'Входит в задачу (необязательно)': 'Part of a task (optional)', 'Входит в задачу': 'Part of a task', 'Привязать задачу к проекту': 'Link a task to the project', 'Выберите задачу…': 'Choose a task…', 'Поиск: задача, человек или проект': 'Search: task, person or project', 'Ничего не найдено. Попробуйте другое слово или имя.': 'Nothing found. Try another word or name.', ' · подзадачи показаны под своей задачей': ' · subtasks are shown under their task', 'подзадача': 'subtask', 'подзадачи': 'subtasks', 'подзадач': 'subtasks', 'Нет — самостоятельная задача': 'No — standalone task', 'Например: Отчётность': 'E.g.: Reporting', 'Без проекта': 'No project',
   'Изменения увидят исполнитель и тот, кто поставил задачу.': 'The assignee and the person who set the task will see the changes.',
   'Задача сразу появится у ответственного в колокольчике «Нужно от вас».': 'The task will appear right away in the assignee’s bell under “Needs your action”.',
   'Создать задачу': 'Create task', 'Никого не нашли. Ставить задачи можно себе и своей команде.': 'Nobody found. You can set tasks for yourself and your team.',
@@ -8790,7 +8790,7 @@ function ttPjTasksHtml(project){
   const rows = list.map(function(t){ const st = ttStageOf(t); return `<div class="li" onclick="ttGoTaskFromProject(${t.id})" role="button"><span class="ck${taskOpen(t) ? '' : ' done'}"></span><div class="t"><b>${escapeHtml(t.text)}</b><span>${escapeHtml(t.to)}${st ? ' · этап ' + (st.i + 1) + '. ' + escapeHtml(cut(st.s.name, 50)) : ''}</span></div>${ttPlanFact(t)}</div>`; }).join('');
   return `<div class="pj-tasks-h"><b>Задачи по проекту</b><span>${list.length ? list.filter(taskOpen).length + ' открыто · ' + list.length + ' всего' : 'пока нет'}</span></div>
     ${rows || '<div class="mk-sub" style="margin:4px 0 10px">К проекту ещё не привязана ни одна задача. Привяжите существующую или поставьте новую.</div>'}
-    <div class="pj-tl fm">${free.length ? `<select class="in" id="pjTkSel" aria-label="Задача"><option value="">Привязать существующую задачу…</option>${free.slice(0, 200).map(function(t){ return `<option value="${t.id}">${escapeHtml(cut(t.text, 70))} — ${escapeHtml(shortAuthor(t.to))}</option>`; }).join('')}</select>
+    <div class="pj-tl fm">${free.length ? `${tpFieldHtml('pjTkSel', null, 'Выберите задачу…', 'ttPjPick()')}
       <select class="in" id="pjTkSt" aria-label="Этап"><option value="">Весь проект</option>${project.subtasks.map(function(s, i){ return `<option value="${s.row || ''}">Этап ${i + 1}. ${escapeHtml(cut(String(s.name), 50))}</option>`; }).join('')}</select>
       <button class="mk-btn sm ghost" onclick="ttPjLink(${project.id},this)">Привязать</button>` : ''}
       <button class="mk-btn sm" onclick="ttPjNew(${project.id})">＋ Новая задача по проекту</button><span class="tf-err" id="pjTkErr" style="margin:0"></span></div>`;
@@ -9451,5 +9451,159 @@ try{ const d = window.__LAST_PULLED; if (d){ TT_TEAM = d.team || TT_TEAM; TT_REP
 try{ if (typeof currentRootTab !== 'undefined' && ['home', 'tasks', 'analytics', 'categories'].indexOf(currentRootTab) >= 0 && !/^#\/project\//.test(location.hash)) rerenderCurrent(); }catch(e){}
 try{ if (/^#\/project\/\d+$/.test(location.hash)) route(); }catch(e){}
 </script>
+<style>
+/* ===== Выбор задачи: поиск, группы по исполнителям, подзадачи под задачей ===== */
+.tt .tp-field{display:flex; align-items:center; gap:10px; width:100%; min-height:46px; padding:8px 12px; border:1.5px solid var(--border-strong); border-radius:10px; background:var(--card-bg); color:var(--ink); font:600 14px var(--f-body); text-align:left; cursor:pointer; box-sizing:border-box}
+.tt .tp-field:hover{border-color:var(--heading)}
+.tt .tp-field .tp-fx{flex:1; min-width:0}
+.tt .tp-field .tp-ft{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink)}
+.tt .tp-field .tp-fs{display:block; font-weight:500; font-size:12px; color:var(--ink-2); margin-top:1px}
+.tt .tp-field.empty .tp-ft{color:var(--ink-2); font-weight:500}
+.tt .tp-field .tp-chev{flex:none; color:var(--ink-2)}
+.tt .tp-field .tp-clr{flex:none; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--ink-2); font-size:13px}
+.tt .tp-field .tp-clr:hover{background:var(--panel); color:var(--red)}
+.tp-wrap{position:fixed; inset:0; z-index:2000}
+.tp-bg{position:absolute; inset:0; background:rgba(10,20,30,.45)}
+.tt .tp-box{position:absolute; left:50%; top:7vh; transform:translateX(-50%); width:min(620px,94vw); max-height:84vh; display:flex; flex-direction:column; background:var(--card-bg); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,.3); overflow:hidden}
+.tt .tp-h{display:flex; align-items:center; gap:10px; padding:16px 18px 10px}
+.tt .tp-h b{font-size:18px; color:var(--ink)}
+.tt .tp-q{margin:0 18px 10px; display:flex; align-items:center; gap:8px; padding:0 12px; height:44px; border:1.5px solid var(--border-strong); border-radius:11px; background:var(--panel)}
+.tt .tp-q:focus-within{border-color:var(--heading); background:var(--card-bg)}
+.tt .tp-q input{flex:1; border:0; outline:0; background:transparent; font:500 15px var(--f-body); color:var(--ink); min-width:0}
+.tt .tp-ppl{display:flex; gap:6px; padding:0 18px 10px; overflow-x:auto; scrollbar-width:none}
+.tt .tp-ppl::-webkit-scrollbar{display:none}
+.tt .tp-ppl span{flex:none; display:inline-flex; align-items:center; gap:6px; min-height:32px; box-sizing:border-box; padding:4px 11px 4px 5px; border-radius:20px; border:1px solid var(--border); font:600 12.5px var(--f-body); color:var(--ink-2); cursor:pointer; white-space:nowrap; background:var(--card-bg)}
+.tt .tp-ppl span.all{padding-left:10px}
+.tt .tp-ppl span.on{background:var(--heading); border-color:var(--heading); color:#fff}
+.tt .tp-ppl .tp-av{width:20px; height:20px; font-size:9px}
+.tt .tp-l{flex:1; overflow:auto; padding:4px 10px 14px; border-top:1px solid var(--border)}
+.tt .tp-g{display:flex; align-items:center; gap:10px; padding:12px 8px 6px; position:sticky; top:0; background:var(--card-bg); z-index:1}
+.tt .tp-g b{font-size:13.5px; color:var(--ink)}
+.tt .tp-g i{font-style:normal; font-size:12px; color:var(--ink-2)}
+.tt .tp-av{flex:none; width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:#fff; font:700 10.5px var(--f-body)}
+.tt .tp-i{display:flex; align-items:flex-start; gap:10px; padding:9px 10px; border-radius:10px; cursor:pointer; margin-left:36px}
+.tt .tp-i:hover{background:var(--panel)}
+.tt .tp-i.on{background:var(--panel); box-shadow:inset 3px 0 0 var(--heading)}
+.tt .tp-i.d1{margin-left:58px} .tt .tp-i.d2{margin-left:78px}
+.tt .tp-i .tp-br{flex:none; width:10px; height:12px; margin-top:3px; border-left:1.5px solid var(--border-strong); border-bottom:1.5px solid var(--border-strong); border-bottom-left-radius:4px}
+.tt .tp-i .tp-x{flex:1; min-width:0}
+.tt .tp-i .tp-t{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font:600 14px/1.35 var(--f-body); color:var(--ink)}
+.tt .tp-i .tp-m{margin-top:3px; font-size:12.5px; line-height:1.4; color:var(--ink-2)}
+.tt .tp-i .tp-m .bad{color:var(--red); font-weight:700}
+.tt .tp-i .tp-m .tp-pj{color:var(--heading); font-weight:600}
+.tt .tp-h, .tt .tp-q, .tt .tp-ppl, .tt .tp-foot{flex:none}
+.tt .tp-l{min-height:0}
+.tt .tp-i .tp-ok{flex:none; width:18px; color:var(--heading); font-weight:800; visibility:hidden; margin-top:2px}
+.tt .tp-i.on .tp-ok{visibility:visible}
+.tt .tp-none{margin:8px 10px 4px; padding:10px 12px; border:1px dashed var(--border-strong); border-radius:10px; cursor:pointer; font:600 14px var(--f-body); color:var(--ink-2); display:flex; align-items:center; gap:8px}
+.tt .tp-none.on{border-style:solid; border-color:var(--heading); color:var(--heading)}
+.tt .tp-empty{padding:30px 10px; text-align:center; color:var(--ink-2); font-size:14px}
+.tt .tp-mark{background:rgba(214,150,40,.28); color:inherit; border-radius:3px; padding:0 1px}
+.tt .tp-foot{padding:8px 18px; border-top:1px solid var(--border); font-size:12px; color:var(--ink-2)}
+@media (max-width:700px){ .tt .tp-box{left:0; right:0; top:auto; bottom:0; transform:none; width:100%; max-height:88vh; border-radius:18px 18px 0 0} .tt .tp-i{margin-left:8px} .tt .tp-i.d1{margin-left:26px} .tt .tp-i.d2{margin-left:42px} }
+.tt .pj-tl .tp-field{flex:1 1 260px; width:auto}
+</style>
+<script>
+/* Выбор задачи из длинного списка: поиск по названию, исполнителю и проекту; задачи сгруппированы по людям (по алфавиту),
+   подзадачи — под своей задачей; быстрый фильтр по человеку. Используется в форме («Входит в задачу») и на странице проекта. */
+const TP = { o: null, q: '', who: '' };
+function tpEsc(s){ return escapeHtml(String(s == null ? '' : s)); }
+function tpMark(s){
+  const q = TP.q.trim(); const e = tpEsc(s); if (!q) return e;
+  const i = String(s).toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return e;
+  return tpEsc(String(s).slice(0, i)) + '<mark class="tp-mark">' + tpEsc(String(s).substr(i, q.length)) + '</mark>' + tpEsc(String(s).slice(i + q.length));
+}
+function tpHit(t){
+  const q = TP.q.trim().toLowerCase(); if (!q) return true;
+  const p = t.project ? (DATA || []).find(function(x){ return x.id === t.project; }) : null;
+  return [t.text, t.to, (t.co || []).join(' '), p ? p.title : '', t.dir || ''].join(' ').toLowerCase().indexOf(q) >= 0;
+}
+function tpMeta(t, sub){
+  const out = [], l = ttLate(t);
+  if (t.due) out.push(l > 0 ? '<span class="bad">просрочено ' + l + ' дн.</span>' : 'до ' + tpEsc(String(t.due).slice(0, 5)));
+  out.push(tpEsc(t.status));
+  const k = ASSIGNMENTS.filter(function(x){ return x.parent === t.id && x.status !== 'Отменена'; }).length;
+  if (k) out.push(k + ' ' + (k % 10 === 1 && k % 100 !== 11 ? 'подзадача' : (k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? 'подзадачи' : 'подзадач')));
+  const p = t.project ? (DATA || []).find(function(x){ return x.id === t.project; }) : null;
+  const par = sub && t.parent ? ttById(t.parent) : null;
+  if (p && !(par && par.project === t.project)) out.push('<span class="tp-pj">проект № ' + pad2(p.id) + '</span>');
+  return out.join(' · ');
+}
+function tpOpen(o){
+  TP.o = o; TP.q = ''; TP.who = '';
+  let w = document.getElementById('tpWrap'); if (w) w.remove();
+  w = document.createElement('div'); w.id = 'tpWrap'; w.className = 'tp-wrap tt';
+  w.innerHTML = `<div class="tp-bg" onclick="tpClose()"></div><div class="tp-box" role="dialog" aria-label="${fEsc(o.title)}">
+    <div class="tp-h"><b>${tpEsc(o.title)}</b><span class="mk-sp"></span><button class="mk-chip st-gry tt-x" onclick="tpClose()" aria-label="Закрыть">✕</button></div>
+    <label class="tp-q"><span aria-hidden="true">🔍</span><input id="tpQ" type="search" placeholder="Поиск: задача, человек или проект" oninput="TP.q=this.value;tpDraw()" autocomplete="off"></label>
+    <div class="tp-ppl" id="tpPpl"></div><div class="tp-l" id="tpL"></div><div class="tp-foot" id="tpF"></div></div>`;
+  document.body.appendChild(w);
+  document.addEventListener('keydown', tpKey);
+  tpDraw();
+  setTimeout(function(){ const q = document.getElementById('tpQ'); if (q && window.innerWidth > 700) q.focus(); const on = document.querySelector('#tpL .tp-i.on'); if (on) on.scrollIntoView({ block: 'center' }); }, 30);
+}
+function tpClose(){ const w = document.getElementById('tpWrap'); if (w) w.remove(); document.removeEventListener('keydown', tpKey); TP.o = null; }
+function tpKey(e){ if (e.key === 'Escape') tpClose(); }
+function tpPick(id){ const o = TP.o; tpClose(); if (o && o.onPick) o.onPick(id); }
+function tpWho(n){ TP.who = TP.who === n ? '' : n; tpDraw(); }
+function tpDraw(){
+  const o = TP.o; if (!o) return;
+  const cand = o.items, ids = {}; cand.forEach(function(t){ ids[t.id] = 1; });
+  const people = {}; cand.forEach(function(t){ const n = t.to || 'Без исполнителя'; people[n] = (people[n] || 0) + 1; });
+  const names = Object.keys(people).sort(function(a, b){ return a.localeCompare(b, 'ru'); });
+  const grad = function(n){ return AVATAR_GRAD[Math.max(0, names.indexOf(n)) % AVATAR_GRAD.length]; };
+  document.getElementById('tpPpl').innerHTML = names.length > 1 ? `<span class="all${TP.who ? '' : ' on'}" onclick="tpWho('')">Все · ${cand.length}</span>` + names.map(function(n){
+    return `<span class="${TP.who === n ? 'on' : ''}" onclick="tpWho(decodeURIComponent('${encodeURIComponent(n)}'))"><i class="tp-av" style="background:${grad(n)}">${initials(n)}</i>${tpEsc(shortAuthor(n))} · ${people[n]}</span>`; }).join('') : '';
+  /* совпадение у подзадачи показывает и её задачу — чтобы было видно, куда она входит */
+  const hit = {}; cand.forEach(function(t){ if (tpHit(t) && (!TP.who || (t.to || 'Без исполнителя') === TP.who)){ hit[t.id] = 1; let p = t.parent; while (p && ids[p]){ hit[p] = hit[p] || 2; const pt = ttById(p); p = pt ? pt.parent : 0; } } });
+  let html = o.none ? `<div class="tp-none${!o.selected ? ' on' : ''}" onclick="tpPick(0)" role="button">${o.selected ? '' : '✓ '}${tpEsc(o.none)}</div>` : '', shown = 0;
+  names.forEach(function(n){
+    const mine = cand.filter(function(t){ return (t.to || 'Без исполнителя') === n && hit[t.id]; });
+    if (!mine.length) return;
+    const inGroup = {}; mine.forEach(function(t){ inGroup[t.id] = 1; });
+    const tops = mine.filter(function(t){ return !inGroup[t.parent]; }).sort(ttByLate);
+    const rows = [];
+    (function walk(list, d){ list.forEach(function(t){ rows.push([t, d]); walk(mine.filter(function(x){ return x.parent === t.id; }).sort(ttByLate), d + 1); }); })(tops, 0);
+    shown += rows.filter(function(r){ return hit[r[0].id] === 1; }).length;
+    html += `<div class="tp-g"><span class="tp-av" style="background:${grad(n)}">${initials(n)}</span><b>${tpEsc(n)}</b><i>${people[n]}</i></div>` + rows.map(function(r){
+      const t = r[0], d = Math.min(r[1], 2);
+      return `<div class="tp-i d${d}${t.id === o.selected ? ' on' : ''}" onclick="tpPick(${t.id})" role="option">${d ? '<span class="tp-br"></span>' : ''}<div class="tp-x"><div class="tp-t">${tpMark(t.text)}</div><div class="tp-m">${tpMeta(t, d > 0)}</div></div><span class="tp-ok">✓</span></div>`; }).join('');
+  });
+  document.getElementById('tpL').innerHTML = html + (shown ? '' : '<div class="tp-empty">Ничего не найдено. Попробуйте другое слово или имя.</div>');
+  document.getElementById('tpF').textContent = (TP.q || TP.who ? 'Найдено: ' + shown + ' из ' + cand.length : cand.length + ' ' + ttTaskWord(cand.length)) + ' · подзадачи показаны под своей задачей';
+}
+/* поле-кнопка вместо системного списка */
+function tpFieldHtml(id, t, emptyText, onclick){
+  return `<input type="hidden" id="${id}" value="${t ? t.id : ''}"><button type="button" class="tp-field${t ? '' : ' empty'}" id="${id}_b" onclick="${onclick}">
+    <span class="tp-fx"><span class="tp-ft">${t ? tpEsc(t.text) : tpEsc(emptyText)}</span>${t ? `<span class="tp-fs">${tpEsc(t.to)}${t.due ? ' · до ' + tpEsc(String(t.due).slice(0, 5)) : ''}</span>` : ''}</span>
+    <svg class="tp-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+}
+function tpSetField(id, tid, emptyText){
+  const h = document.getElementById(id), b = document.getElementById(id + '_b'); if (!h || !b) return;
+  const t = tid ? ttById(tid) : null; h.value = t ? t.id : '';
+  const tmp = document.createElement('div'); tmp.innerHTML = tpFieldHtml(id, t, emptyText, b.getAttribute('onclick'));
+  b.replaceWith(tmp.children[1]);
+}
+/* форма задачи: «Входит в задачу» */
+function ttParentCands(){
+  const f = TT.form || {}, t = f.id ? ttById(f.id) : null;
+  const banned = t ? [t.id].concat(ttDesc(t.id).map(function(k){ return k.id; })) : [];
+  return ASSIGNMENTS.filter(function(x){ return taskOpen(x) && banned.indexOf(x.id) < 0; });
+}
+function ttParentPick(){
+  const cur = parseInt((document.getElementById('ttF_parent') || {}).value, 10) || 0;
+  tpOpen({ title: 'Входит в задачу', none: 'Нет — самостоятельная задача', selected: cur, items: ttParentCands(),
+    onPick: function(id){ tpSetField('ttF_parent', id, 'Нет — самостоятельная задача'); } });
+}
+(function(){ if (typeof ttRestoreForm !== 'function') return; const o = ttRestoreForm; ttRestoreForm = function(){ const r = o.apply(this, arguments); const h = document.getElementById('ttF_parent'); if (h) tpSetField('ttF_parent', parseInt(h.value, 10) || 0, 'Нет — самостоятельная задача'); return r; }; })();
+/* страница проекта: привязать существующую задачу */
+function ttPjFree(){ return ASSIGNMENTS.filter(function(t){ return !t.project && taskOpen(t) && ttCanManage(t); }); }
+function ttPjPick(){
+  const cur = parseInt((document.getElementById('pjTkSel') || {}).value, 10) || 0;
+  tpOpen({ title: 'Привязать задачу к проекту', selected: cur, items: ttPjFree(),
+    onPick: function(id){ tpSetField('pjTkSel', id, 'Выберите задачу…'); const e = document.getElementById('pjTkErr'); if (e) e.textContent = ''; } });
+}
+</script>
+
 </body>
 </html>
