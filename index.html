@@ -2563,7 +2563,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.18-1';
+const APP_VERSION = '2026.12.18-2';
 const API_URL = 'https://script.google.com/macros/s/AKfycbxUZCUrvCYB9p6NEtc6m3aujHP3t9al_r24OnFrmNCFnKzLnItWnZlZCfgukt3g9vkL/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -5674,7 +5674,7 @@ function taskCard(t, chairView, hideWho){
   const proj = t.project ? DATA.find(function(p){ return p.id === t.project; }) : null;
   const plan = t.plan || t.due, due = taskDueDate(t), planD = parseRuDate(plan), fact = t.status === 'Выполнена' ? parseRuDate(t.done) : null;
   const moves = t.moves || [];
-  const created = t.created ? new Date(t.created) : null;
+  const created = ttBorn(t);
   const cls = !taskOpen(t) ? (t.status === 'Выполнена' ? 'done' : 'cancel') : (taskLate(t) ? 'late' : (t.status === 'В работе' ? 'prog' : 'wait'));
   let dev = '';
   if (fact && planD){ const d = daysBetween(fact, planD); dev = d <= 0 ? '<span class="tk-dev ok">в срок</span>' : `<span class="tk-dev bad">позже плана на ${d} дн.</span>`; }
@@ -5730,7 +5730,21 @@ const RU_WEEKDAYS = ['воскресенье','понедельник','втор
 function setTaskView(v){ TASK_VIEW = v; lsSet('kmm_task_view2', v); rerenderCurrent(); }
 function toggleTaskDone(key){ key = decodeURIComponent(key); TASK_DONE_OPEN[key] = !TASK_DONE_OPEN[key]; rerenderCurrent(); }
 function toggleTaskGroup(key){ key = decodeURIComponent(key); TASK_COLLAPSED[key] = !TASK_COLLAPSED[key]; rerenderCurrent(); }
-function taskDayKey(t){ const d = t.created ? new Date(t.created) : null; if (!d || isNaN(d)) return ''; return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+/* Когда задача на самом деле появилась: раньшая из дат «Поставлена» и «Начало».
+   Задачи, перенесённые из старых таблиц (SmartSheet и т. п.), получают дату записи в день
+   переноса, но их начало — давно; такие задачи не считаются новыми и не попадают в «новые за неделю». */
+function ttBorn(t){
+  const c = t && t.created ? new Date(t.created) : null, s = t ? parseRuDate(t.start) : null;
+  const cc = c && !isNaN(c) ? c : null, ss = s && !isNaN(s) ? s : null;
+  let own = cc && ss ? (ss < new Date(cc.getFullYear(), cc.getMonth(), cc.getDate()) ? ss : cc) : (cc || ss);
+  /* Подзадача, внесённая в тот же день, что и её задача (один перенос), — такая же «старая», как задача. */
+  const p = t && t.parent ? ASSIGNMENTS.find(function(x){ return x.id === t.parent; }) : null;
+  if (p && cc && p.created && new Date(p.created).toDateString() === cc.toDateString()){
+    const pb = ttBorn(p); if (pb && (!own || pb < own)) own = pb;
+  }
+  return own;
+}
+function taskDayKey(t){ const d = ttBorn(t); if (!d || isNaN(d)) return ''; return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 function taskDayParts(key){ const p = key.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
 function taskDayTitle(key){
   if (!key) return 'Дата не указана';
@@ -9349,7 +9363,7 @@ function wkDigest(name, w){
   const tasks = ASSIGNMENTS.filter(function(t){ return t.status !== 'Отменена' && ttIn(t, name); });
   const ids = {}; tasks.forEach(function(t){ ids['T' + t.id] = t; });
   const closed = tasks.filter(function(t){ return !taskOpen(t) && wkIn(wkDay(t.done), w); });
-  const created = tasks.filter(function(t){ return wkIn(wkDay(t.created), w); });
+  const created = tasks.filter(function(t){ return wkIn(wkDay(ttBorn(t)), w); });
   const notes = (COMMENTS || []).filter(function(c){ return ids[c.target] && wkIn(wkDay(c.at), w); })
     .map(function(c){ return { t: ids[c.target], c: c }; }).sort(function(a, b){ return new Date(a.c.at) - new Date(b.c.at); });
   const moves = []; tasks.forEach(function(t){ (t.moves || []).forEach(function(m){ if (wkIn(wkDay(m.at), w)) moves.push({ t: t, m: m }); }); });
