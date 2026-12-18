@@ -2712,7 +2712,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.18-2';
+const APP_VERSION = '2026.12.18-3';
 const API_URL = 'https://demo.invalid/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -7094,6 +7094,9 @@ function ttGrpToggle(i){
   if (k >= 0) TT_OPEN.splice(k, 1); else TT_OPEN.push(name);
   ttLsSet('tt_open', JSON.stringify(TT_OPEN)); ttRerender();
 }
+/* закрытые задачи человека — свёрнуты внизу его карточки */
+let TT_CL = (function(){ try{ return JSON.parse(localStorage.getItem('tt_cl') || '[]'); }catch(e){ return []; } })();
+function ttClToggle(i){ const name = (TT.grpNames || [])[i]; if (!name) return; const k = TT_CL.findIndex(function(n){ return ttSame(n, name); }); if (k >= 0) TT_CL.splice(k, 1); else TT_CL.push(name); ttLsSet('tt_cl', JSON.stringify(TT_CL)); ttRerender(); }
 function ttGrpAll(open){ TT_OPEN = open ? (TT.grpNames || []).slice() : []; ttLsSet('tt_open', JSON.stringify(TT_OPEN)); ttRerender(); }
 function ttGroups(rows){
   if (!rows.length) return ttEmpty();
@@ -7110,12 +7113,13 @@ function ttGroups(rows){
     const who = ttSame(name, ttMe()) ? 'мои задачи' : (ttIsReport(name) ? 'моя команда' : '');
     const open = ttGrpIsOpen(name, only);
     return `<div class="grp${open ? ' open' : ' shut'}"><div class="grp-h" onclick="ttGrpToggle(${gi})" role="button" aria-expanded="${open ? 'true' : 'false'}"><span class="grp-car" aria-hidden="true">${open ? '▾' : '▸'}</span><div class="av">${escapeHtml(ttInitials(name))}</div><b>${escapeHtml(name)}</b>${who ? `<span class="mk-sub gh-who">${who}</span>` : ''}<span class="mk-sp"></span><span class="gh-pills"><span class="gp gp-o">открыто <b>${all.length - closed}</b></span>${late ? `<span class="gp gp-l">просрочено <b>${late}</b></span>` : ''}${urg ? `<span class="gp gp-u">срочно <b>${urg}</b></span>` : ''}<span class="gp gp-c">закрыто <b>${closed}</b></span></span></div>
-      ${open ? `<div class="grp-b">${TT_HEAD}${list.map(function(t){ return ttRow(t, { as: name }); }).join('')}</div>` : ''}</div>`;
+      ${open ? (function(){ const op = list.filter(taskOpen), cl = list.filter(function(t){ return !taskOpen(t); }), sh = !!TT.q || TT_CL.some(function(n){ return ttSame(n, name); });
+        return `<div class="grp-b">${op.length ? TT_HEAD + op.map(function(t){ return ttRow(t, { as: name }); }).join('') : '<div class="grp-none">Открытых задач нет</div>'}${cl.length ? `<div class="grp-cl${sh ? ' on' : ''}" onclick="ttClToggle(${gi})" role="button" aria-expanded="${sh ? 'true' : 'false'}"><span class="ck-ok" aria-hidden="true"></span><b>Закрытые</b><span class="n">${cl.length}</span><span class="mk-sp"></span><span class="mk-sub">${sh ? 'скрыть ▴' : 'показать ▾'}</span></div>${sh ? '<div class="grp-clb">' + (op.length ? '' : TT_HEAD) + cl.map(function(t){ return ttRow(t, { as: name }); }).join('') + '</div>' : ''}` : ''}</div>`; })() : ''}</div>`;
   }).join('');
 }
 function ttTaskWord(n){ const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'задача' : (a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'задачи' : 'задач'); }
 function ttEmpty(){
-  const t = TT.filt === 'closed' ? 'Закрытых задач пока нет' : (TT.q ? 'Ничего не найдено' : 'Задач нет');
+  const t = TT.q ? 'Ничего не найдено' : (TT.view === 'list' ? 'Открытых задач нет' : 'Задач нет');
   const s = TT.q ? 'Измените поиск' : 'Нажмите «＋ Задача», чтобы поставить задачу себе или команде.';
   return `<div class="mk-card tt-empty"><b>${t}</b><div class="mk-sub">${s}</div></div>`;
 }
@@ -7238,7 +7242,10 @@ function ttRender(){
   if (!API_URL || !API_KEY){ el.innerHTML = tasksEmptyBlock('Задачи работают через таблицу', 'Введите ключ доступа и откройте раздел снова.'); return; }
   if (!ttMe()){ el.innerHTML = whoAmIBlock(); return; }
   const view = TT_VIEWS.some(function(v){ return v[0] === TT.view; }) ? TT.view : 'people';
-  const rows = ttRows();
+  /* Люди и Гант — все задачи (закрытые у человека свёрнуты внизу карточки), «По срокам» — только открытые.
+     Фильтры с Главной (просрочено, срочные…) по-прежнему работают и видны отдельной плашкой. */
+  const homeF = TT_MAIN_FILT.indexOf(TT.filt) < 0;
+  const rows = homeF ? ttRows() : ttRows(view === 'list' ? 'open' : 'all');
   const counts = TT_FILTERS.map(function(f){ return [f[0], f[1], ASSIGNMENTS.filter(function(t){ return t.status !== 'Отменена' && ttListed(t) && f[2](t) && ttSearchHit(t) && (!TT.who || ttIn(t, TT.who)); }).length]; })
     .filter(function(f){ return !(f[0] === 'team' && !f[2] && !TT_REPORTS.length && !taskAdmin()); });
   const body = view === 'rep' ? repView() : view === 'cx' ? ttViewCx(rows) : (view === 'list' ? ttViewList(rows) : (view === 'gantt' ? ttViewGantt(rows) : ttGroups(rows)));
@@ -7251,7 +7258,7 @@ function ttRender(){
       ${view === 'rep' ? '' : ttWhoMenu()}
       ${ttCanAssign() ? '<button class="mk-btn" onclick="ttNew()">＋ Задача</button>' : ''}
     </div>
-    ${view === 'rep' ? '' : `<div class="fchips" style="margin:14px 0 4px">${counts.filter(function(f){ return TT_MAIN_FILT.indexOf(f[0]) >= 0; }).map(function(f){ return `<span class="${f[0] === TT.filt ? 'on' : ''}" onclick="ttSetFilt('${f[0]}')" role="button">${f[1]}<b>${f[2]}</b></span>`; }).join('')}${TT_MAIN_FILT.indexOf(TT.filt) < 0 ? (function(){ const x = counts.find(function(f){ return f[0] === TT.filt; }); return x ? `<span class="on tt-xf" onclick="ttSetFilt('open')" role="button" title="Убрать фильтр">${x[1]}<b>${x[2]}</b> ✕</span>` : ''; })() : ''}</div>
+    ${view === 'rep' ? '' : `<div class="fchips" style="margin:14px 0 4px">${counts.filter(function(){ return false; }).map(function(f){ return `<span class="${f[0] === TT.filt ? 'on' : ''}" onclick="ttSetFilt('${f[0]}')" role="button">${f[1]}<b>${f[2]}</b></span>`; }).join('')}${TT_MAIN_FILT.indexOf(TT.filt) < 0 ? (function(){ const x = counts.find(function(f){ return f[0] === TT.filt; }); return x ? `<span class="on tt-xf" onclick="ttSetFilt('open')" role="button" title="Убрать фильтр">${x[1]}<b>${x[2]}</b> ✕</span>` : ''; })() : ''}</div>
     <label class="mk-search tt-mob" style="margin-top:10px"><span>🔍</span><input id="ttQm" type="search" placeholder="Поиск по задачам" value="${fEsc(TT.q)}" oninput="ttSearch(this.value)"></label>`}
     ${body}
     <p class="tk-foot">Вы: <b>${escapeHtml(ttMe())}</b>${MY_USER ? ' · ' + roleRu(MY_USER.role) : ''}${TT_REPORTS.length ? ' · команда: ' + TT_REPORTS.map(escapeHtml).join(', ') : ''}</p>
@@ -8122,7 +8129,7 @@ Object.assign(I18N_EN, {
   'Удалить доступ из списка': 'Remove access from the list', 'Удалить доступ': 'Remove access',
   '＋ Привязать к проекту': '＋ Link to a project', 'изменить': 'change', 'не привязана': 'not linked', 'Без проекта': 'No project', 'Сохранить': 'Save', 'пока нет': 'none yet',
   'К проекту ещё не привязана ни одна задача. Привяжите существующую или поставьте новую.': 'No tasks are linked to this project yet. Link an existing one or create a new one.',
-  'Привязать существующую задачу…': 'Link an existing task…', 'Привязать': 'Link', '＋ Новая задача по проекту': '＋ New task for this project', 'Выберите задачу': 'Choose a task',
+  'Привязать существующую задачу…': 'Link an existing task…', 'Привязать': 'Link', 'показать ▾': 'show ▾', 'скрыть ▴': 'hide ▴', 'Открытых задач нет': 'No open tasks', '＋ Новая задача по проекту': '＋ New task for this project', 'Выберите задачу': 'Choose a task',
   'Сервер ещё старый: опубликуйте новую версию Код.gs': 'The server is outdated: publish the new Код.gs', 'План / факт': 'Plan / actual', 'План ': 'Plan ', 'Факт ': 'Actual ',
   'раньше': 'early', 'срок сегодня': 'due today', 'без срока': 'no due date', 'нет комментариев': 'no comments', 'полностью': 'show all', 'свернуть': 'collapse',
   'Скачать': 'Download', 'Скачать файл': 'Download file', 'Открываем…': 'Opening…', 'Этот тип файла нельзя посмотреть в портале — скачайте его.': 'This file type cannot be previewed in the portal — download it.',
@@ -9036,6 +9043,7 @@ function ttPjNew(pid){
     sel.onchange = function(){ ttSetProj(this.value); };
     fc.appendChild(sel);
   };
+  renderTasks = ttRender; /* вход во вкладку тоже рисует фильтр проекта */
 })();
 
 /* ---------- план / факт прямо в строке задачи */
@@ -9810,5 +9818,14 @@ function ttPjPick(){
 }
 </script>
 
-</body>
+<style>
+.tt .grp-cl{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px dashed var(--border-strong);background:var(--panel);cursor:pointer;font-size:14px;color:var(--ink-2);user-select:none}
+.tt .grp-cl:hover{background:var(--card-bg)} .tt .grp-cl b{color:var(--ink-2);font-weight:700}
+.tt .grp-cl .n{font-weight:800;color:var(--ink);background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:1px 9px;font-size:12.5px}
+.tt .grp-cl .ck-ok{width:18px;height:18px;border-radius:50%;background:#2e8b57;display:inline-block;position:relative;flex:none}
+.tt .grp-cl .ck-ok::after{content:'';position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tt .grp-clb .tk-r:not(.head){opacity:.72} .tt .grp-clb .tk-r:not(.head) .tk-n b{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.25)}
+[data-theme="dark"] .tt .grp-clb .tk-r:not(.head) .tk-n b{text-decoration-color:rgba(255,255,255,.3)}
+.tt .grp-none{padding:14px 18px;color:var(--ink-3,#777);font-size:13.5px}
+</style></body>
 </html>
