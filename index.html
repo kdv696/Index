@@ -2563,7 +2563,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.23-3';
+const APP_VERSION = '2026.12.23-4';
 const API_URL = 'https://script.google.com/macros/s/AKfycbxUZCUrvCYB9p6NEtc6m3aujHP3t9al_r24OnFrmNCFnKzLnItWnZlZCfgukt3g9vkL/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -5048,7 +5048,7 @@ function ownerNames(v){
 function ownerJoin(){ return ownerNames(Array.prototype.slice.call(arguments).join(';')).join('; '); }
 function ownerChipsHtml(v){
   const n = ownerNames(v); if (!n.length) return '';
-  if (n.length === 1) return `<div class="tl-owner">${escapeHtml(n[0])}</div>`;
+  /* один ответственный выглядит так же, как несколько: аватар с инициалами и имя */
   return `<div class="tl-owner-multi">${n.map(function(x, i){ return `<span class="own-chip"><span class="own-av a${i % 2}">${escapeHtml(initials(x))}</span>${escapeHtml(x)}</span>`; }).join('')}</div>`;
 }
 /* Ответственные проекта: указанные у самого проекта; если там пусто — тот, у кого больше всего этапов. */
