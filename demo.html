@@ -2712,7 +2712,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.23-2';
+const APP_VERSION = '2026.12.23-3';
 const API_URL = 'https://demo.invalid/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -6952,6 +6952,7 @@ function pvApply(){
   document.querySelectorAll('.pv-seg button').forEach(function(b){ const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   if (v === 'gantt' && window.gswInit) setTimeout(window.gswInit, 0);
 }
+function pvaItemToggle(pid, i, h){ const key = pid + ':I' + i; GT_SHUT[key] = !GT_SHUT[key]; h.classList.toggle('shut', !GT_SHUT[key]); const b = document.querySelector('.pva-row[data-li="' + i + '"]'); if (b) b.style.display = GT_SHUT[key] ? '' : 'none'; }
 function pvaSecToggle(pid, k, h){ const key = pid + ':L' + k; GT_SHUT[key] = !GT_SHUT[key]; h.classList.toggle('shut', !!GT_SHUT[key]); document.querySelectorAll('.pva-row[data-lg="' + k + '"]').forEach(function(r){ r.style.display = GT_SHUT[key] ? 'none' : ''; }); }
 function pvDY(d){ return d ? String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear() : ''; }
 function pvListHtml(pid){
@@ -6978,6 +6979,11 @@ function pvListHtml(pid){
     const cls = done === list.length ? 'done' : (lt ? 'late' : 'prog'), shut = GT_SHUT[pid + ':L' + g.k];
     return `<div class="pva-sec ${cls}${shut ? ' shut' : ''}" role="button" tabindex="0" onclick="pvaSecToggle(${pid}, ${g.k}, this)"><span class="sec-k">${g.k}</span><span class="sec-nm"><b>${escapeHtml(g.name)}</b><small>${done} из ${list.length} выполнено${a ? ' · ' + gtDM(a) : ''}${b && gtDM(b) !== gtDM(a) ? ' – ' + gtDM(b) : ''}${lt ? ' · <em>задержка</em>' : ''}</small></span><span class="sec-mini"><i style="width:${pc}%"></i></span><span class="sec-pc">${pc}%</span><span class="sec-chev">▾</span></div>`;
   };
+  /* Пункт без раздела (например «5. Стенд готов») — такая же плашка, как у разделов; по нажатию раскрываются подробности. */
+  const itemHead = function(r, num, open){
+    const s = r.s, d = s.done ? (s.fact || s.plan) : s.plan, own = s.owner ? escapeHtml(String(s.owner).split(/[;,]\s*/)[0]) + (String(s.owner).split(/[;,]/).length > 1 ? ' и др.' : '') : '';
+    return `<div class="pva-sec pva-item ${r.cls}${open ? '' : ' shut'}" role="button" tabindex="0" onclick="pvaItemToggle(${pid}, ${r.i}, this)"><span class="sec-k">${num}</span><span class="sec-nm"><b>${escapeHtml(s.name)}</b><small>${d ? 'срок ' + pvDY(d) : 'срок не указан'}${own ? ' · ' + own : ''}${r.slip ? ' · ' + r.slip : ''}</small></span><span class="pv-st ${r.cls}">${r.txt}</span><span class="sec-chev">▾</span></div>`;
+  };
   return '<div class="pva">' + ordered.map(function(r){
     const num = no[r.i] || String(r.i + 1), hid = SEC && r.gk && GT_SHUT[pid + ':L' + r.gk];
     const s = r.s, a = s.start || s.plan, b = s.done ? (s.fact || s.plan) : (r.late ? today : s.plan);
@@ -6985,7 +6991,8 @@ function pvListHtml(pid){
     const dates = [s.start ? '<span>Начало <b>' + pvDY(s.start) + '</b></span>' : '', s.plan ? '<span>План <b>' + pvDY(s.plan) + '</b></span>' : '', s.fact ? '<span>Факт <b>' + pvDY(s.fact) + '</b></span>' : ''].filter(Boolean).join('') || '<span>Дат нет</span>';
     const sub = (DATA.find(function(q){ return q.id === pid; }) || { subtasks: [] }).subtasks[r.i] || {};
     const go = `onclick="openStageSheet(${pid}, ${r.i})" onkeydown="if(event.key==='Enter')openStageSheet(${pid}, ${r.i})"`;
-    return (r.g ? secHead(r.g) : '') + `<div class="pva-row ${r.cls}${SEC && r.gk ? ' in-sec' : (SEC ? ' pva-top' : '')}" data-si="${r.i}"${SEC && r.gk ? ` data-lg="${r.gk}"` : ''}${hid ? ' style="display:none"' : ''}>
+    const item = SEC && !r.gk, iOpen = item && GT_SHUT[pid + ':I' + r.i];
+    return (r.g ? secHead(r.g) : '') + (item ? itemHead(r, num, iOpen) : '') + `<div class="pva-row ${r.cls}${SEC && r.gk ? ' in-sec' : (item ? ' pva-ibody' : '')}" data-si="${r.i}"${SEC && r.gk ? ` data-lg="${r.gk}"` : ''}${item ? ` data-li="${r.i}"` : ''}${hid || (item && !iOpen) ? ' style="display:none"' : ''}>
       <div class="pva-hit" role="button" tabindex="0" ${go}>
         <div class="pva-top"><span class="pva-n">${num}</span><b>${escapeHtml(s.name)}</b></div>
         <div class="pva-m"><span class="pv-st ${r.cls}">${r.txt}</span>${r.slip ? '<span class="pva-slip">' + r.slip + '</span>' : ''}${s.owner ? '<span class="pva-own">' + escapeHtml(s.owner) + '</span>' : ''}</div>
@@ -10018,8 +10025,10 @@ function ttPjPick(){
 .gt-row.gt-top .gt-name span{ font-weight:700; color:var(--heading); font-size:14.5px; }
 .gt-row.gt-top .gt-strip{ display:none; }
 .gt-row.gt-top .gt-name span::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:2px; transform:rotate(45deg); background:currentColor; margin:0 10px 2px 2px; vertical-align:middle; opacity:.8; }
-.pva-row.pva-top{ margin-top:14px; border-radius:12px; border:1px solid var(--border); }
-.pva-row.pva-top .pva-top b{ color:var(--heading); }
+.pva-sec.pva-item .sec-k{ background:var(--ink-faint); }
+.pva-sec.pva-item.done .sec-k{ background:var(--green); } .pva-sec.pva-item.prog .sec-k{ background:var(--accent); } .pva-sec.pva-item.late .sec-k{ background:var(--red); }
+.pva-sec.pva-item .pv-st{ flex:none; }
+.pva-row.pva-ibody{ margin-left:22px; }
 @media (max-width:560px){ .gsw-nm.gsw-top{ border-top:1px solid var(--border-strong); } .gsw-nm.gsw-top span{ font-weight:800; color:var(--heading); } }
 </style>
 </body>
