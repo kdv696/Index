@@ -2563,7 +2563,7 @@ const EMBEDDED_DATA = [];   // данные приходят только из �
 /* ===================== СВЯЗЬ, ПИСЬМА И ОБСУЖДЕНИЕ =====================
    Адрес и ключ должны совпадать со скриптом, опубликованным из таблицы.
    Пока адрес пустой, портал работает на встроенных данных и ничего не пишет. */
-const APP_VERSION = '2026.12.23-1';
+const APP_VERSION = '2026.12.23-2';
 const API_URL = 'https://script.google.com/macros/s/AKfycbxUZCUrvCYB9p6NEtc6m3aujHP3t9al_r24OnFrmNCFnKzLnItWnZlZCfgukt3g9vkL/exec';
 /* Ключ вводится на экране входа и живёт только в этом браузере. */
 let API_KEY = (function(){ try{ return localStorage.getItem('kmm_api_key') || ''; }catch(e){ return ''; } })();
@@ -3579,14 +3579,14 @@ function computeRisk(project){
   if(dueToday > 0) reasons.push(`${dueToday} ${dueToday===1?'этап':'этапа/этапов'}: плановый срок сегодня`);
   return { score, level, maxDelay, maxDelayIsForecast, overdueOpen, noDateShare, extDep, reasons, undated };
 }
-const RISK_LABEL = { 's-low':'Низкий', 's-medium':'Средний', 's-high':'Высокий' };
+const RISK_LABEL = { 's-low':'В срок', 's-medium':'Срок подходит', 's-high':'Задержка' };
 function riskBadge(level, size){
   const cls = level==='s-high' ? 'risk-high' : (level==='s-medium' ? 'risk-medium' : 'risk-low');
   if(size==='sm'){
     if(level==='s-low') return '';
-    return `<div class="risk-chip-sm ${cls}"><span class="dot" style="width:5px;height:5px;border-radius:50%;background:currentColor;"></span>Риск: ${RISK_LABEL[level]}</div>`;
+    return `<div class="risk-chip-sm ${cls}"><span class="dot" style="width:5px;height:5px;border-radius:50%;background:currentColor;"></span>${RISK_LABEL[level]}</div>`;
   }
-  return `<div class="risk-badge ${cls}"><span class="dot"></span>Риск: ${RISK_LABEL[level]}</div>`;
+  return `<div class="risk-badge ${cls}"><span class="dot"></span>${RISK_LABEL[level]}</div>`;
 }
 
 /* Срок этапа для контроля: «План», а если его нет и этап не завершён — «Due date (actual)».
@@ -3784,7 +3784,7 @@ function renderHome(){
     </div>`).join('') : `
     <div class="attn-clear">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-      <p>Проектов с высоким риском сейчас нет</p>
+      <p>Проектов с задержкой сейчас нет</p>
     </div>`;
 
   const overdueCount = portfolioOverdueCount();
@@ -3831,16 +3831,16 @@ function renderHome(){
     <div class="kpi-grid">
       <div class="kpi-tile"><div class="kpi-num">${DATA.length}</div><div class="kpi-lbl">Проектов</div></div>
       <div class="kpi-tile k-delay"><div class="kpi-num">${overdueCount}</div><div class="kpi-lbl">Просрочено</div></div>
-      <div class="kpi-tile k-risk"><div class="kpi-num">${attention.length}</div><div class="kpi-lbl">С высоким риском</div></div>
+      <div class="kpi-tile k-risk"><div class="kpi-num">${attention.length}</div><div class="kpi-lbl">С задержкой</div></div>
       <div class="kpi-tile k-ontime"><div class="kpi-num">${onTime.pct===null?'—':onTime.pct+'%'}</div><div class="kpi-lbl">Этапов в срок</div></div>
     </div>
 
-    ${attention.length ? '' : `<div class="attn-clear attn-strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><p>Проектов с высоким риском сейчас нет · риск: срок этапа сегодня — жёлтый, срок прошёл — красный</p></div>`}
+    ${attention.length ? '' : `<div class="attn-clear attn-strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><p>Проектов с задержкой сейчас нет · срок этапа сегодня — жёлтый «срок подходит», срок прошёл — красный «задержка»</p></div>`}
     <div class="home-duo${attention.length ? '' : ' solo'}">
       ${attention.length ? `<section class="pcard">
         <div class="pcard-head"><h3>Требует внимания</h3><span class="pcard-count">${attention.length}</span><a class="pcard-link" onclick="switchRootTab('analytics')">Все →</a></div>
         <div class="pcard-body">${attnHtml}</div>
-        <p class="pcard-note">Срок этапа сегодня — жёлтый риск, срок прошёл — красный</p>
+        <p class="pcard-note">Срок этапа сегодня — жёлтый «срок подходит», срок прошёл — красный «задержка»</p>
       </section>` : ''}
       <section class="pcard">
         <div class="pcard-head"><h3>Ближайшие сроки</h3><a class="pcard-link" onclick="switchRootTab('tasks')">К задачам →</a></div>
@@ -4195,7 +4195,7 @@ function a2Rag(m){
     const why = x.rag === 'N' ? 'сроков нет' : (x.overdue ? `${x.overdue} просроч., до ${x.maxod} дн.` : (x.rag === 'A' ? 'срок этапа сегодня' : 'просрочек нет')), pc = Math.round(x.pct * 100);
     return `<div class="a2-rag-row"><span class="a2-dot" style="background:${A2_RC[x.rag]}"></span><div class="a2-rag-main"><div class="a2-rag-name">№${x.p.id} ${escapeHtml(a2Name(x.p))}</div><div class="a2-rag-why">${why}</div></div><div class="a2-rag-bar"><i style="width:${Math.max(2, pc)}%"></i></div><span class="a2-rag-pct">${pc}%</span><span class="a2-rag-lab" style="color:${A2_RC[x.rag]}">${A2_RW[x.rag]}</span></div>`;
   }).join('');
-  return a2Sec('a2-rag', 'Светофор проектов', 'Классика PM · HBR', `<span class="a2-lg"><i style="background:var(--green)"></i>просрочек нет</span><span class="a2-lg"><i style="background:var(--amber)"></i>срок сегодня</span><span class="a2-lg"><i style="background:var(--red)"></i>срок прошёл</span><span class="a2-lg"><i style="background:var(--ink-faint)"></i>сроков нет</span> Жёлтый — в день планового срока незавершённого этапа, красный — со следующего дня.`, find,
+  return a2Sec('a2-rag', 'Светофор проектов', 'Классика PM · HBR', `<span class="a2-lg"><i style="background:var(--green)"></i>в срок</span><span class="a2-lg"><i style="background:var(--amber)"></i>срок подходит</span><span class="a2-lg"><i style="background:var(--red)"></i>задержка</span><span class="a2-lg"><i style="background:var(--ink-faint)"></i>сроков нет</span> Жёлтый — в день планового срока незавершённого этапа, красный — со следующего дня.`, find,
     `<div class="a2-card">${rows}</div>`, 'Откуда метод: управление по отклонениям; принцип визуальной коммуникации для менеджеров — Scott Berinato, HBR, 2016.');
 }
 /* 3. Гант */
@@ -4438,14 +4438,14 @@ function a2ProjectGantt(projectId){
     if (a && b && b >= a) {
       const l = pos(a), w = Math.max(pos(endOf(b)) - l, 1.2);
       const rng = !shown && !s.done ? 'с ' + gtDM(a) + ' · срок не указан' : gtDM(a) + (shown && gtDM(shown) !== gtDM(a) ? ' – ' + gtDM(shown) : ''), txt = rng + (label ? ' · ' + label : '');
-      const inside = w > (label ? 24 : 12);
+      const inside = w >= txt.length * 0.85;
       bar = `<span class="gt-bar ${cls}" style="left:${l}%;width:${w}%" title="${escapeHtml(txt)}">${inside ? escapeHtml(txt) : ''}</span>`
         + (inside ? '' : (l + w > 86 ? `<span class="gt-blab" style="right:calc(${100 - l}% + 16px)">${escapeHtml(txt)}</span>` : `<span class="gt-blab" style="left:calc(${l + w}% + 6px)">${escapeHtml(txt)}</span>`));
     }
     else if (b || a) { const d = b || a, l = S.mode === 'day' ? pos(new Date(d.getTime() + 432e5)) : pos(d), txt = gtDM(d) + (label ? ' · ' + label : ''); bar = `<span class="gt-dot ${cls}" style="left:${l}%" title="${escapeHtml(txt)}"></span><span class="gt-blab" style="left:calc(${l}% + 12px)">${escapeHtml(txt)}</span>`; }
     else bar = '<span class="gt-nodate">дат нет</span>';
     const sec = g.k && !g.plain, shut = sec && GT_SHUT[projectId + ':' + g.k];
-    return `<div class="gt-row ${cls}${sec ? ' in-sec' : ''}" data-i="${i}"${sec ? ` data-g="${g.k}"` : ''}${shut ? ' style="display:none"' : ''} role="button" tabindex="0" onclick="openStageSheet(${projectId}, ${i})" onkeydown="if(event.key==='Enter')openStageSheet(${projectId}, ${i})"><div class="gt-n">${num}</div><div class="gt-name" title="${escapeHtml(s.name)}"><i class="gt-strip"></i><span><b class="gt-nn">${num}. </b>${escapeHtml(cut(s.name, 120))}</span></div><div class="gt-tl">${bar}${tl}</div></div>`;
+    return `<div class="gt-row ${cls}${sec ? ' in-sec' : (g.plain ? ' gt-top' : '')}" data-i="${i}"${sec ? ` data-g="${g.k}"` : ''}${shut ? ' style="display:none"' : ''} role="button" tabindex="0" onclick="openStageSheet(${projectId}, ${i})" onkeydown="if(event.key==='Enter')openStageSheet(${projectId}, ${i})"><div class="gt-n">${num}</div><div class="gt-name" title="${escapeHtml(s.name)}"><i class="gt-strip"></i><span><b class="gt-nn">${num}. </b>${escapeHtml(cut(s.name, 120))}</span></div><div class="gt-tl">${bar}${tl}</div></div>`;
   };
   const secRow = function(g){
     const r = sumOf(g), shut = GT_SHUT[projectId + ':' + g.k];
@@ -4492,7 +4492,7 @@ function a2ProjectGantt(projectId){
   const gNames = lines.map(function(L){
     if (L.g){ const r = sumOf(L.g); return `<div class="gsw-sec ${r.cls}" style="height:${L.h}px"><span><b>${L.g.k}. ${escapeHtml(L.g.name)}</b><small>${r.done} из ${r.n} · ${r.pct}%</small></span></div>`; }
     const s = st[L.i], cls = clsOf(s);
-    return `<div class="gsw-nm ${cls}" role="button" tabindex="0" onclick="openStageSheet(${projectId}, ${L.i})"><i></i><span><b>${no[L.i]}.</b> ${escapeHtml(s.name)}</span></div>`;
+    return `<div class="gsw-nm ${cls}${SEC && !lines.find(function(z){ return z.g && z.g.idx.indexOf(L.i) >= 0; }) ? ' gsw-top' : ''}" role="button" tabindex="0" onclick="openStageSheet(${projectId}, ${L.i})"><i></i><span><b>${no[L.i]}.</b> ${escapeHtml(s.name)}</span></div>`;
   }).join('');
   const gBars = lines.map(function(L){
     if (L.g){ const r = sumOf(L.g); if (!r.a || !r.b) return `<div class="gsw-srow" style="top:${L.top}px;height:${L.h}px"></div>`;
@@ -4671,7 +4671,7 @@ const AUTO_EFFECTS = {
   method:     { type:'Качество решений',  desc:'Единая обоснованная методика или стратегия вместо разрозненных подходов' },
   companies:  { type:'Развитие',          desc:'Новая организация получает статус и условия для работы: резидентство, аккредитация, готовый план запуска' },
   reports:    { type:'Экономия времени',  desc:'Отчётность формируется автоматически вместо ручного сведения таблиц, меньше ошибок и быстрее выпуск' },
-  monitoring: { type:'Качество решений',  desc:'Единая актуальная картина хода проектов: сроки, риски и отклонения видны без ручных запросов' },
+  monitoring: { type:'Качество решений',  desc:'Единая актуальная картина хода проектов: сроки, задержки и отклонения видны без ручных запросов' },
   other:      { type:'Экономия времени',  desc:'Сокращение ручных операций и сроков выполнения процесса, который автоматизируется проектом' }
 };
 
@@ -4704,7 +4704,7 @@ function autoRisks(project){
     const one = noOwner % 10 === 1 && noOwner % 100 !== 11;
     parts.push('У ' + noOwner + (one ? ' незавершённого этапа не назначен ответственный.' : ' незавершённых этапов не назначен ответственный.'));
   }
-  if (!parts.length) parts.push('Существенных рисков по данным таблицы не выявлено.');
+  if (!parts.length) parts.push('Причин для задержки по данным таблицы не выявлено.');
   return parts.join(' ');
 }
 
@@ -4811,7 +4811,7 @@ function passportFacts(project){
     s: finished ? 'проект завершён' : (open ? 'из ' + open + ((open % 10 === 1 && open % 100 !== 11) ? ' незавершённого' : ' незавершённых') : 'незавершённых нет'),
     tone: risk.overdueOpen > 0 ? 'bad' : 'good' });
 
-  tiles.push({ l:'Уровень риска', v: RISK_LABEL[risk.level] || '—', s: 'по срокам и полноте данных',
+  tiles.push({ l:'Сроки', v: RISK_LABEL[risk.level] || '—', s: 'по срокам и полноте данных',
     tone: risk.level === 's-high' ? 'bad' : (risk.level === 's-medium' ? 'warn' : 'good') });
 
   const cs = getProjectContacts(project);
@@ -5464,7 +5464,6 @@ function openProjectForm(id, presetDir){
   showSheet(p ? 'Изменить проект' : 'Новый проект', p ? '№ ' + pad2(p.id) : 'Этапы можно добавить на странице проекта',
     formShell(
       fText('ffTitle', 'Название проекта', p ? p.title : '', 'Например: Автоматизация архива договоров', 200) +
-      fSelect('ffDir', 'Направление', dirs, p ? (p.category || '') : (presetDir || '')) +
       ownerFieldsHtml('ff', p ? projectLeadNames(p) : []) +
       (p && p.subtasks.length ? `<label class="tf-check"><input type="checkbox" id="ffAll"><span>Поставить ответственных во все этапы<small>Без галочки они заменят прежних только в этапах, где стояли прежние ответственные (или никого не было). Этапы с другим человеком не изменятся.</small></span></label>` : '') +
       fSelect('ffStatus', 'Статус', statusOpts(), p ? statusCode(p.status) : 'Not started') +
@@ -5474,7 +5473,7 @@ function openProjectForm(id, presetDir){
 async function submitProject(id){
   const title = gv('ffTitle');
   if (!title){ setFormErr('Напишите название проекта'); return; }
-  const payload = { title: title, owner: ownerJoin.apply(null, collectOwners('ff')), status: gv('ffStatus'), category: gv('ffDir'), subtitle: gv('ffNote') };
+  const payload = { title: title, owner: ownerJoin.apply(null, collectOwners('ff')), status: gv('ffStatus'), subtitle: gv('ffNote') };
   const allBox = document.getElementById('ffAll'); if (allBox && allBox.checked) payload.allStages = true;
   if (id){ const p = projectById(id); if (!p) return; Object.assign(payload, { action:'projEdit', row: p.row, expectName: p.title }); }
   else payload.action = 'projAdd';
@@ -5552,7 +5551,7 @@ function openPassportForm(pid){
       fSelect('pfType', 'Тип эффекта', [{ v:'', l:'Не выбран' }].concat(EFFECT_TYPES_UI.map(function(x){ return { v:x, l:x }; })), eff.type) +
       fArea('pfDesc', 'Экономический эффект', eff.desc, pp.autoEffects ? 'Сейчас заполняется автоматически по направлению' : 'Что улучшится и для кого', 3, 400) +
       fSelect('pfState', 'Оценка эффекта', EFFECT_STATES_UI.map(function(x){ return { v:x, l:x }; }), eff.status || 'нет оценки') +
-      fArea('pfRisks', 'Риски', risks, pp.autoRisks ? 'Сейчас заполняется автоматически по данным таблицы' : '', 3, 500) +
+      fArea('pfRisks', 'Что может задержать', risks, pp.autoRisks ? 'Сейчас заполняется автоматически по данным таблицы' : '', 3, 500) +
       fArea('pfTime', 'Сроки', timeline, 'Например: пилот до 30.11.2026', 2, 300),
       'pfGo', `submitPassport(${pid})`, 'Сохранить',
       `<button class="tf-go ghost" onclick="askClearPassport(${pid})">Вернуть автоматический паспорт</button>`));
@@ -5562,7 +5561,7 @@ async function submitPassport(pid){
   if (!out) return; closeMailSheet(); await afterWrite();
 }
 function askClearPassport(pid){
-  showSheet('Вернуть автоматический паспорт?', '№ ' + pad2(pid), confirmShell('Написанные вручную эффект, риски и сроки будут стёрты, паспорт снова заполнится автоматически. Показатели эффективности останутся.', 'pfGo', `clearPassportNow(${pid})`, 'Вернуть автоматический'));
+  showSheet('Вернуть автоматический паспорт?', '№ ' + pad2(pid), confirmShell('Написанные вручную эффект, возможные задержки и сроки будут стёрты, паспорт снова заполнится автоматически. Показатели эффективности останутся.', 'pfGo', `clearPassportNow(${pid})`, 'Вернуть автоматический'));
 }
 async function clearPassportNow(pid){
   const out = await writeAction({ action:'passClear', n: pid }, 'pfGo'); if (!out) return; closeMailSheet(); await afterWrite();
@@ -6537,7 +6536,7 @@ function a2Rag(m){
     const why = x.rag === 'N' ? 'Недостаточно данных: у этапов нет плановых дат' : (x.overdue ? `${x.overdue} ${a2Plural(x.overdue, 'этап просрочен', 'этапа просрочены', 'этапов просрочены')}, самый давний — ${x.maxod} ${dWord(x.maxod)}` : (x.rag === 'A' ? 'срок этапа сегодня' : 'просрочек нет'));
     return `<div class="a2-rag-row2"><div class="a2-rag-row"><span class="a2-dot" style="background:${A2_RC[x.rag]}"></span><div class="a2-rag-main"><a class="a2-rag-name" onclick="openProject(${p.id})">№${p.id} ${escapeHtml(a2Name(p))}</a><div class="a2-rag-why">${why}</div></div><div class="a2-rag-bar"><i style="width:${Math.max(2, pc)}%"></i></div><span class="a2-rag-pct">${pc}%</span><span class="a2-rag-lab" style="color:${A2_RC[x.rag]}">${A2_RW[x.rag]}</span></div>${det || blk ? `<div class="a2-rag-x">${det}${blk}</div>` : ''}</div>`;
   }).join('');
-  return a2Sec('a2-rag', 'Светофор проектов', 'Классика PM · HBR', `<span class="a2-lg"><i style="background:var(--green)"></i>просрочек нет</span><span class="a2-lg"><i style="background:var(--amber)"></i>срок сегодня</span><span class="a2-lg"><i style="background:var(--red)"></i>срок прошёл</span><span class="a2-lg"><i style="background:var(--ink-faint)"></i>недостаточно данных</span> Под красными и жёлтыми проектами — какие этапы опаздывают, на сколько, кто отвечает и кого ждём. Нажмите на этап, чтобы открыть его.`, find,
+  return a2Sec('a2-rag', 'Светофор проектов', 'Классика PM · HBR', `<span class="a2-lg"><i style="background:var(--green)"></i>в срок</span><span class="a2-lg"><i style="background:var(--amber)"></i>срок подходит</span><span class="a2-lg"><i style="background:var(--red)"></i>задержка</span><span class="a2-lg"><i style="background:var(--ink-faint)"></i>недостаточно данных</span> Под красными и жёлтыми проектами — какие этапы опаздывают, на сколько, кто отвечает и кого ждём. Нажмите на этап, чтобы открыть его.`, find,
     `<div class="a2-card">${rows}</div>`, 'Откуда метод: управление по отклонениям; принцип визуальной коммуникации для менеджеров — Scott Berinato, HBR, 2016.');
 }
 
@@ -6631,7 +6630,7 @@ function a2Changes(m){
 }
 
 /* Разделы аналитики, чтобы не листать всё подряд. «Всё» — все блоки в утверждённом порядке. */
-const A2_TABS = [['risk', 'Сроки и риски', ['a2-gantt', 'a2-rag']], ['people', 'Эффективность', ['a2-people']], ['blocks', 'Решения и блокировки', ['a2-blocks']]];
+const A2_TABS = [['risk', 'Сроки и задержки', ['a2-gantt', 'a2-rag']], ['people', 'Эффективность', ['a2-people']], ['blocks', 'Решения и блокировки', ['a2-blocks']]];
 let A2_TAB = (function(){ try{ const v = localStorage.getItem('kmm_a2tab'); return A2_TABS.some(function(t){ return t[0] === v; }) ? v : 'risk'; }catch(e){ return 'risk'; } })();
 function a2SetTab(k){ A2_TAB = k; try{ localStorage.setItem('kmm_a2tab', k); }catch(e){} rerenderCurrent(); const sc = document.getElementById('appScroll'), bar = document.querySelector('.a2-tabs'); if (sc && bar){ const top = bar.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8; if (sc.scrollTop > top) sc.scrollTo({ top: top }); } }
 (function(){ const o = a2Jump; a2Jump = function(id){
@@ -6837,7 +6836,7 @@ function pvListHtml(pid){
     const dates = [s.start ? '<span>Начало <b>' + pvDY(s.start) + '</b></span>' : '', s.plan ? '<span>План <b>' + pvDY(s.plan) + '</b></span>' : '', s.fact ? '<span>Факт <b>' + pvDY(s.fact) + '</b></span>' : ''].filter(Boolean).join('') || '<span>Дат нет</span>';
     const sub = (DATA.find(function(q){ return q.id === pid; }) || { subtasks: [] }).subtasks[r.i] || {};
     const go = `onclick="openStageSheet(${pid}, ${r.i})" onkeydown="if(event.key==='Enter')openStageSheet(${pid}, ${r.i})"`;
-    return (r.g ? secHead(r.g) : '') + `<div class="pva-row ${r.cls}${SEC && r.gk ? ' in-sec' : ''}" data-si="${r.i}"${SEC && r.gk ? ` data-lg="${r.gk}"` : ''}${hid ? ' style="display:none"' : ''}>
+    return (r.g ? secHead(r.g) : '') + `<div class="pva-row ${r.cls}${SEC && r.gk ? ' in-sec' : (SEC ? ' pva-top' : '')}" data-si="${r.i}"${SEC && r.gk ? ` data-lg="${r.gk}"` : ''}${hid ? ' style="display:none"' : ''}>
       <div class="pva-hit" role="button" tabindex="0" ${go}>
         <div class="pva-top"><span class="pva-n">${num}</span><b>${escapeHtml(s.name)}</b></div>
         <div class="pva-m"><span class="pv-st ${r.cls}">${r.txt}</span>${r.slip ? '<span class="pva-slip">' + r.slip + '</span>' : ''}${s.owner ? '<span class="pva-own">' + escapeHtml(s.owner) + '</span>' : ''}</div>
@@ -7400,7 +7399,7 @@ function ttModalHtml(){
   const age = t.start && t.due ? daysBetween(parseRuDate(t.due), parseRuDate(t.start)) : null;
   return `<div class="mdl-bg" onclick="TT.modal=null;ttRerender()"></div><div class="mdl fm" role="dialog" aria-label="Сделать проектом">${close}<h3>Сделать проектом?</h3><div class="mk-sub">${escapeHtml(t.text)}</div>
     <div class="okbox">В «Проектах» задача получит Гант, светофор и этапы.${kids.length ? ' Подзадачи (' + kids.length + ') станут этапами проекта.' : ' Подзадач нет — этапы можно добавить в проекте.'}${age && age > 60 ? ' Задача длится ' + age + ' дней — это работа масштаба проекта.' : ''}</div>
-    <label for="ttP_cat">Направление проекта</label><select class="in" id="ttP_cat">${cats.map(function(c){ return `<option${c === t.dir ? ' selected' : ''}>${escapeHtml(c)}</option>`; }).join('')}</select>
+
     <label for="ttP_own">Ответственный за проект</label><select class="in" id="ttP_own">${ttTeamNames().map(function(n){ return `<option${ttSame(n, t.to) ? ' selected' : ''}>${escapeHtml(n)}</option>`; }).join('')}</select>
     <div class="hint">Решение принимает руководитель: если работа длинная, в ней много шагов или людей, ей удобнее быть проектом.</div>
     <div class="tf-err" id="ttP_err"></div>
@@ -7425,7 +7424,7 @@ async function ttMark(id, kind){
 async function ttDoProject(id){
   const v = function(i){ const x = document.getElementById(i); return x ? String(x.value || '').trim() : ''; };
   const btn = document.getElementById('ttP_go'); btn.disabled = true; btn.textContent = 'Создаём проект…';
-  const out = await pushAction({ action: 'assignToProject', id: id, category: v('ttP_cat'), owner: v('ttP_own'), ckey: CHAIR_KEY });
+  const out = await pushAction({ action: 'assignToProject', id: id, category: '', owner: v('ttP_own'), ckey: CHAIR_KEY });
   if (!out || !out.ok){ btn.disabled = false; btn.textContent = 'Создать проект в «Проектах»'; document.getElementById('ttP_err').textContent = LAST_PUSH_ERROR || 'Не удалось создать проект'; return; }
   if (out.task) ttPutTask(out.task);
   saveCache(); TT.modal = null; TT.open = 0;
@@ -8094,7 +8093,7 @@ Object.assign(I18N_EN, {
   'Удалить доступ из списка': 'Remove access from the list', 'Удалить доступ': 'Remove access',
   '＋ Привязать к проекту': '＋ Link to a project', 'изменить': 'change', 'не привязана': 'not linked', 'Без проекта': 'No project', 'Сохранить': 'Save', 'пока нет': 'none yet',
   'К проекту ещё не привязана ни одна задача. Привяжите существующую или поставьте новую.': 'No tasks are linked to this project yet. Link an existing one or create a new one.',
-  'Привязать существующую задачу…': 'Link an existing task…', 'Привязать': 'Link', 'Раздел': 'Section', 'задержка': 'delay', 'пн': 'Mo', 'вт': 'Tu', 'ср': 'We', 'чт': 'Th', 'пт': 'Fr', 'сб': 'Sa', 'вс': 'Su', 'Закрытые задачи': 'Closed tasks', 'Показать': 'Show', 'Скрыть': 'Hide', 'Открытых задач нет': 'No open tasks', '＋ Новая задача по проекту': '＋ New task for this project', 'Выберите задачу': 'Choose a task',
+  'Привязать существующую задачу…': 'Link an existing task…', 'Привязать': 'Link', 'В срок': 'On track', 'Срок подходит': 'Due soon', 'Задержка': 'Delay', 'в срок': 'on track', 'срок подходит': 'due soon', 'С задержкой': 'Delayed', 'Проектов с задержкой сейчас нет': 'No delayed projects right now', 'Сроки и задержки': 'Deadlines and delays', 'Что может задержать': 'What could cause delays', 'Причин для задержки по данным таблицы не выявлено.': 'The data shows no reasons for delay.', 'Сроки': 'Deadlines', 'Раздел': 'Section', 'задержка': 'delay', 'пн': 'Mo', 'вт': 'Tu', 'ср': 'We', 'чт': 'Th', 'пт': 'Fr', 'сб': 'Sa', 'вс': 'Su', 'Закрытые задачи': 'Closed tasks', 'Показать': 'Show', 'Скрыть': 'Hide', 'Открытых задач нет': 'No open tasks', '＋ Новая задача по проекту': '＋ New task for this project', 'Выберите задачу': 'Choose a task',
   'Сервер ещё старый: опубликуйте новую версию Код.gs': 'The server is outdated: publish the new Код.gs', 'План / факт': 'Plan / actual', 'План ': 'Plan ', 'Факт ': 'Actual ',
   'раньше': 'early', 'срок сегодня': 'due today', 'без срока': 'no due date', 'нет комментариев': 'no comments', 'полностью': 'show all', 'свернуть': 'collapse',
   'Скачать': 'Download', 'Скачать файл': 'Download file', 'Открываем…': 'Opening…', 'Этот тип файла нельзя посмотреть в портале — скачайте его.': 'This file type cannot be previewed in the portal — download it.',
@@ -9860,6 +9859,17 @@ function ttPjPick(){
   .gsw-d.gsw-w{ align-items:flex-start; padding-left:6px; }
   .gsw-we{ position:absolute; bottom:0; background:rgba(120,130,145,.1); }
 }
+</style>
+<style>
+/* Пункт без раздела (например «5. Стенд готов») — на одном уровне с разделами, а не внутри предыдущего */
+.gt-row.gt-top{ border-top:1px solid var(--border-strong); }
+.gt-row.gt-top .gt-n{ font-weight:800; font-size:13px; color:var(--heading); }
+.gt-row.gt-top .gt-name span{ font-weight:700; color:var(--heading); font-size:14.5px; }
+.gt-row.gt-top .gt-strip{ display:none; }
+.gt-row.gt-top .gt-name span::before{ content:''; display:inline-block; width:8px; height:8px; border-radius:2px; transform:rotate(45deg); background:currentColor; margin:0 10px 2px 2px; vertical-align:middle; opacity:.8; }
+.pva-row.pva-top{ margin-top:14px; border-radius:12px; border:1px solid var(--border); }
+.pva-row.pva-top .pva-top b{ color:var(--heading); }
+@media (max-width:560px){ .gsw-nm.gsw-top{ border-top:1px solid var(--border-strong); } .gsw-nm.gsw-top span{ font-weight:800; color:var(--heading); } }
 </style>
 </body>
 </html>
